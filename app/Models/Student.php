@@ -13,6 +13,8 @@ class Student extends Model
 
     public const REASON_STATUSES = ['On Leave', 'Dropout'];
 
+    public const GRADUATION_HONORS = ['Cum Laude', 'Magna Cum Laude', 'Summa Cum Laude'];
+
     protected $fillable = [
         'nim',
         'name',
@@ -21,6 +23,7 @@ class Student extends Model
         'status',
         'status_reason',
         'graduation_date',
+        'graduation_honors',
         'gender',
         'email',
         'phone_number',

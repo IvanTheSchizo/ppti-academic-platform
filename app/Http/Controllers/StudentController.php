@@ -59,7 +59,7 @@ class StudentController extends Controller
 
         $callback = function () use ($query) {
             $file = fopen('php://output', 'w');
-            fputcsv($file, ['Batch', 'Student ID', 'Name', 'Status', 'Reason', 'Graduation Date', 'GPA']);
+            fputcsv($file, ['Batch', 'Student ID', 'Name', 'Status', 'Reason', 'Graduation Date', 'Honors', 'GPA']);
 
             $query->chunk(200, function ($students) use ($file) {
                 foreach ($students as $student) {
@@ -70,6 +70,7 @@ class StudentController extends Controller
                         $student->status,
                         $student->status_reason ?? '-',
                         $student->graduation_date?->toDateString() ?? '-',
+                        $student->graduation_honors ?? '-',
                         $student->cumulative_gpa,
                     ]);
                 }
@@ -195,6 +196,7 @@ class StudentController extends Controller
             'status' => 'required|in:'.implode(',', Student::STATUSES),
             'status_reason' => 'nullable|string|max:1000',
             'graduation_date' => 'nullable|date',
+            'graduation_honors' => 'nullable|in:'.implode(',', Student::GRADUATION_HONORS),
             'gender' => 'nullable|in:Male,Female',
             'email' => 'nullable|email|max:255',
             'phone_number' => 'nullable|string|max:30',
@@ -219,10 +221,11 @@ class StudentController extends Controller
         }
         if ($validated['status'] !== 'Graduated') {
             $validated['graduation_date'] = null;
+            $validated['graduation_honors'] = null;
         }
 
         DB::transaction(function () use ($student, $validated, $semesters, $auditLogger) {
-            $fields = ['nim', 'name', 'batch_id', 'status', 'status_reason', 'graduation_date', 'gender', 'email', 'phone_number', 'date_of_birth', 'cumulative_gpa'];
+            $fields = ['nim', 'name', 'batch_id', 'status', 'status_reason', 'graduation_date', 'graduation_honors', 'gender', 'email', 'phone_number', 'date_of_birth', 'cumulative_gpa'];
             $oldStudent = $auditLogger->snapshot($student, $fields);
             $oldStudent['graduation_date'] = $student->graduation_date?->toDateString();
             $oldSemesters = $student->semesterGpas()->get(['period_id', 'gpa'])->map(fn ($row) => ['period_id' => $row->period_id, 'gpa' => $row->gpa])->all();
@@ -279,7 +282,7 @@ class StudentController extends Controller
             } else {
                 $student->load('batch');
 
-                fputcsv($file, ['Student ID', 'Name', 'Batch', 'Status', 'Reason', 'Graduation Date', 'Cumulative GPA']);
+                fputcsv($file, ['Student ID', 'Name', 'Batch', 'Status', 'Reason', 'Graduation Date', 'Honors', 'Cumulative GPA']);
                 fputcsv($file, [
                     $student->nim,
                     $student->name,
@@ -287,6 +290,7 @@ class StudentController extends Controller
                     $student->status,
                     $student->status_reason ?? '-',
                     $student->graduation_date?->toDateString() ?? '-',
+                    $student->graduation_honors ?? '-',
                     $student->cumulative_gpa,
                 ]);
                 fputcsv($file, []);
@@ -341,7 +345,7 @@ class StudentController extends Controller
         $photoPath = $student->photo_path;
 
         DB::transaction(function () use ($student, $auditLogger) {
-            $fields = ['nim', 'name', 'batch_id', 'status', 'status_reason', 'graduation_date', 'gender', 'email', 'phone_number', 'date_of_birth', 'cumulative_gpa'];
+            $fields = ['nim', 'name', 'batch_id', 'status', 'status_reason', 'graduation_date', 'graduation_honors', 'gender', 'email', 'phone_number', 'date_of_birth', 'cumulative_gpa'];
             $snapshot = $auditLogger->snapshot($student, $fields);
             $snapshot['graduation_date'] = $student->graduation_date?->toDateString();
             $auditLogger->record('DELETE', 'Student', $student->id, $snapshot, null);

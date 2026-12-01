@@ -8,6 +8,9 @@
             @if ($student->status === 'Graduated' || filled($student->graduation_date))
                 <x-ui.detail label="Graduation Date">{{ $student->graduation_date?->format('j F Y') ?? '-' }}</x-ui.detail>
             @endif
+            @if ($student->status === 'Graduated' || filled($student->graduation_honors))
+                <x-ui.detail label="Honors">{{ $student->graduation_honors ?: '-' }}</x-ui.detail>
+            @endif
             @if (in_array($student->status, \App\Models\Student::REASON_STATUSES, true) || filled($student->status_reason))
                 <x-ui.detail label="Reason">{{ $student->status_reason ?: '-' }}</x-ui.detail>
             @endif

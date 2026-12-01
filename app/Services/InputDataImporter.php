@@ -25,7 +25,7 @@ class InputDataImporter
 
     /** tab => column => required? */
     public const COLUMNS = [
-        'student' => ['nim' => true, 'name' => true, 'batch' => true, 'status' => false, 'status_reason' => false, 'graduation_date' => false, 'gender' => false, 'email' => false, 'phone_number' => false, 'date_of_birth' => false, 'cumulative_gpa' => false],
+        'student' => ['nim' => true, 'name' => true, 'batch' => true, 'status' => false, 'status_reason' => false, 'graduation_date' => false, 'graduation_honors' => false, 'gender' => false, 'email' => false, 'phone_number' => false, 'date_of_birth' => false, 'cumulative_gpa' => false],
         'lecturer' => ['lecturer_code' => true, 'name' => true, 'batch' => false, 'job_start_date' => false, 'jja' => false, 'latest_education' => false, 'status' => false, 'status_reason' => false, 'gender' => false, 'email_binus_edu' => false, 'email_binus_ac_id' => false, 'phone_number' => false],
         'course' => ['course_code' => true, 'course_name' => true, 'sks' => true],
         'course-record' => ['course_code' => true, 'period' => true, 'batch' => true, 'lecturer_code' => true, 'ikadq' => false, 'students' => false],
@@ -186,11 +186,17 @@ class InputDataImporter
             : $existing?->graduation_date?->toDateString();
         $graduationDate = $status === 'Graduated' ? $parsedGraduationDate : null;
 
+        $rawHonors = $this->nullable($row['graduation_honors'] ?? '');
+        $graduationHonors = $status === 'Graduated'
+            ? ($rawHonors ?? $existing?->graduation_honors)
+            : null;
+
         $validator = Validator::make([
             'nim' => $row['nim'],
             'name' => $row['name'],
             'status' => $status,
             'status_reason' => $statusReason,
+            'graduation_honors' => $graduationHonors,
             'gender' => $this->nullable($row['gender']),
             'email' => $this->nullable($row['email']),
             'phone_number' => $this->nullable($row['phone_number']),
@@ -200,6 +206,7 @@ class InputDataImporter
             'name' => 'required|string|max:255',
             'status' => 'in:'.implode(',', Student::STATUSES),
             'status_reason' => 'nullable|string|max:1000',
+            'graduation_honors' => 'nullable|in:'.implode(',', Student::GRADUATION_HONORS),
             'gender' => 'nullable|in:Male,Female',
             'email' => 'nullable|email|max:255',
             'phone_number' => 'nullable|string|max:30',
@@ -369,7 +376,7 @@ class InputDataImporter
 
             unset($data['_batch_name'], $data['_notices']);
 
-            $fields = ['nim', 'name', 'batch_id', 'status', 'status_reason', 'graduation_date', 'gender', 'email', 'phone_number', 'date_of_birth', 'cumulative_gpa'];
+            $fields = ['nim', 'name', 'batch_id', 'status', 'status_reason', 'graduation_date', 'graduation_honors', 'gender', 'email', 'phone_number', 'date_of_birth', 'cumulative_gpa'];
             $existing = Student::where('nim', $data['nim'])->first();
 
             if ($existing) {

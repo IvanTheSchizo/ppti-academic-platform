@@ -158,6 +158,7 @@ class InputDataController extends Controller
             'status' => 'required|in:'.implode(',', Student::STATUSES),
             'status_reason' => 'nullable|string|max:1000',
             'graduation_date' => 'nullable|date',
+            'graduation_honors' => 'nullable|in:'.implode(',', Student::GRADUATION_HONORS),
             'gender' => 'nullable|in:Male,Female',
             'email' => 'nullable|email|max:255',
             'phone_number' => 'nullable|string|max:30',
@@ -180,11 +181,12 @@ class InputDataController extends Controller
         }
         if ($validated['status'] !== 'Graduated') {
             $validated['graduation_date'] = null;
+            $validated['graduation_honors'] = null;
         }
 
         DB::transaction(function () use ($validated, $semesters, $auditLogger) {
             $student = Student::create($validated);
-            $snapshot = $auditLogger->snapshot($student, ['nim', 'name', 'batch_id', 'status', 'status_reason', 'graduation_date', 'gender', 'email', 'phone_number', 'date_of_birth', 'cumulative_gpa']);
+            $snapshot = $auditLogger->snapshot($student, ['nim', 'name', 'batch_id', 'status', 'status_reason', 'graduation_date', 'graduation_honors', 'gender', 'email', 'phone_number', 'date_of_birth', 'cumulative_gpa']);
             $snapshot['graduation_date'] = $student->graduation_date?->toDateString();
             $auditLogger->record('CREATE', 'Student', $student->id, null, $snapshot);
 

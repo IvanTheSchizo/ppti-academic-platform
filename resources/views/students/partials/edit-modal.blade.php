@@ -45,6 +45,15 @@
                 <x-form.text-input type="date" name="graduation_date" :value="old('graduation_date', $student->graduation_date?->format('Y-m-d'))" />
             </x-form.field>
 
+            <x-form.field name="graduation_honors" label="Honors" :caps="true" data-graduation-field :class="old('status', $student->status) === 'Graduated' ? '' : 'hidden'">
+                <x-form.select name="graduation_honors">
+                    <option value="">None</option>
+                    @foreach (\App\Models\Student::GRADUATION_HONORS as $honor)
+                        <option value="{{ $honor }}" @selected(old('graduation_honors', $student->graduation_honors) === $honor)>{{ $honor }}</option>
+                    @endforeach
+                </x-form.select>
+            </x-form.field>
+
             <x-form.field name="gender" label="Gender" :caps="true">
                 <x-form.select name="gender">
                     <option value="">Select Gender</option>

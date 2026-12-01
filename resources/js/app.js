@@ -1237,10 +1237,9 @@ const syncStatusReason = (select) => {
         reasonField.classList.toggle('hidden', !needsReason);
     }
 
-    const graduationField = form.querySelector('[data-graduation-date]');
-    if (graduationField) {
-        graduationField.classList.toggle('hidden', select.value !== 'Graduated');
-    }
+    form.querySelectorAll('[data-graduation-date], [data-graduation-field]').forEach((field) => {
+        field.classList.toggle('hidden', select.value !== 'Graduated');
+    });
 };
 
 document.querySelectorAll('[data-status-select]').forEach(syncStatusReason);
