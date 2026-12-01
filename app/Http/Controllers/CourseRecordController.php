@@ -164,15 +164,17 @@ class CourseRecordController extends Controller
             ->paginate(max((int) $request->input('per_page', 10), 1))
             ->withQueryString();
 
-        // Fetch all students and currently enrolled IDs for the popup modal
+        // Fetch all students and currently enrolled IDs/grades for the popup modals
         $allStudents = Student::with('batch')->orderBy('nim')->get();
-        $enrolledStudentIds = $courseRecord->studentGrades()->pluck('student_id')->toArray();
+        $enrolledGrades = $courseRecord->studentGrades()->pluck('letter_grade', 'student_id')->all();
+        $enrolledStudentIds = array_keys($enrolledGrades);
 
         return view('course-records.show', [
             'record' => $courseRecord,
             'students' => $students,
             'allStudents' => $allStudents,
             'enrolledStudentIds' => $enrolledStudentIds,
+            'enrolledGrades' => $enrolledGrades,
             'courses' => Course::orderBy('course_code')->get(['id', 'course_code', 'course_name']),
             'periods' => Period::orderBy('start_date')->get(['id', 'period_name']),
             'batches' => Batch::all()->sortBy(fn ($batch) => (int) preg_replace('/\D/', '', $batch->batch_name), SORT_NUMERIC)->values(),
@@ -342,7 +344,7 @@ class CourseRecordController extends Controller
                 $courseRecord->lecturerPerformance?->ikadq,
             ]);
             fputcsv($handle, []);
-            fputcsv($handle, ['NIM', 'Name', 'Batch']);
+            fputcsv($handle, ['NIM', 'Name', 'Batch', 'Grade']);
 
             $this->studentsQuery($courseRecord, $search)
                 ->when($ids !== [], fn ($q) => $q->whereIn('students.id', $ids))
@@ -352,6 +354,7 @@ class CourseRecordController extends Controller
                             $student->nim,
                             $student->name,
                             $student->batch?->batch_name,
+                            $student->record_grade ?? '-',
                         ]);
                     }
                 });
@@ -369,11 +372,15 @@ class CourseRecordController extends Controller
     {
         return Student::query()
             ->with('batch')
-            ->whereIn('id', $courseRecord->studentGrades()->select('student_id'))
+            ->join('student_grades', function ($join) use ($courseRecord) {
+                $join->on('students.id', '=', 'student_grades.student_id')
+                    ->where('student_grades.course_record_id', '=', $courseRecord->id);
+            })
+            ->select('students.*', 'student_grades.letter_grade as record_grade')
             ->when($search, fn ($query, $q) => $query->where(function ($sub) use ($q) {
-                $sub->where('name', 'like', "%{$q}%")->orWhere('nim', 'like', "%{$q}%");
+                $sub->where('students.name', 'like', "%{$q}%")->orWhere('students.nim', 'like', "%{$q}%");
             }))
-            ->orderBy('nim');
+            ->orderBy('students.nim');
     }
 
     /**

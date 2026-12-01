@@ -48,7 +48,6 @@
             </x-ui.detail-list>
         </x-ui.card>
 
-        {{-- Students: the search enrolls a student on click ("Add Students" jumps to it); "Edit" shows a remove icon per row. --}}
         <x-ui.card>
             <div class="mb-4 flex flex-wrap items-center justify-between gap-4">
                 <h2 class="text-section font-semibold text-text">Students</h2>
@@ -63,20 +62,26 @@
                 </div>
             </div>
 
+            <form method="GET" action="{{ route('course-records.show', $record->id) }}" class="mb-4 flex gap-4">
+                <x-form.search-input name="q" :value="request()->query('q')" placeholder="Search enrolled students by name or NIM" aria-label="Search enrolled students" class="flex-1" />
+            </form>
+
             <x-ui.table :headings="[
                 ['label' => 'NIM', 'sortable' => false],
                 ['label' => 'Name', 'sortable' => false],
                 ['label' => 'Batch', 'sortable' => false],
+                ['label' => 'Grade', 'sortable' => false],
             ]" id="record-students-table">
                 @forelse ($students as $student)
                     <tr data-row-href="{{ route('students.profile', $student->id) }}" class="cursor-pointer">
                         <td>{{ $student->nim }}</td>
                         <td>{{ $student->name }}</td>
                         <td>{{ $student->batch?->batch_name ?? '-' }}</td>
+                        <td>{{ $student->record_grade ?? '-' }}</td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="3">
+                        <td colspan="4">
                             <x-ui.empty-state title="No students yet" description="Use Add Students to enrol students in this course record." icon="search" />
                         </td>
                     </tr>
@@ -89,13 +94,6 @@
         </x-ui.card>
     </div>
 
-    <form id="remove-student-form" method="POST" action="" hidden>
-        @csrf
-        @method('DELETE')
-    </form>
-
-    <x-ui.confirm id="remove-student-confirm" title="Remove student?" message="This removes the student from the course record and deletes their grade for it." confirm-label="Remove" form="remove-student-form" variant="danger" />
-
     @include('course-records.partials.edit-modal')
     @include('course-records.partials.add-student-modal')
     @include('course-records.partials.remove-student-modal')
@@ -104,7 +102,7 @@
         id="download-record-students-modal"
         title="Download Enrolled Students"
         :action="route('course-records.show.export', $record->id)"
-        :columns="['NIM', 'Name', 'Batch']"
+        :columns="['NIM', 'Name', 'Batch', 'Grade']"
         search-placeholder="Search enrolled students by name or NIM"
         item-label="student"
     >
@@ -114,7 +112,8 @@
         @forelse ($enrolledStudents as $student)
             @php
                 $batchName = $student->batch?->batch_name ?? '-';
-                $searchString = strtolower($student->nim . ' ' . $student->name . ' ' . $batchName);
+                $grade = $enrolledGrades[$student->id] ?? '-';
+                $searchString = strtolower($student->nim . ' ' . $student->name . ' ' . $batchName . ' ' . $grade);
             @endphp
             <tr data-download-row data-search="{{ $searchString }}" class="cursor-pointer transition-colors hover:bg-page">
                 <td class="px-3 py-3 text-center">
@@ -123,10 +122,11 @@
                 <td class="px-3 py-3 font-medium text-text">{{ $student->nim }}</td>
                 <td class="px-3 py-3">{{ $student->name }}</td>
                 <td class="px-3 py-3">{{ $batchName }}</td>
+                <td class="px-3 py-3 font-medium text-text">{{ $grade }}</td>
             </tr>
         @empty
             <tr>
-                <td colspan="4" class="p-6 text-center text-muted">No students enrolled yet.</td>
+                <td colspan="5" class="p-6 text-center text-muted">No students enrolled yet.</td>
             </tr>
         @endforelse
     </x-ui.download-modal>
