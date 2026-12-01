@@ -3,7 +3,7 @@
 @endphp
 
 <x-ui.table id="lecturer-table" :headings="[
-    ['label' => 'Batch', 'sortable' => false],
+    ['label' => 'Batch', 'key' => 'batch'],
     ['label' => 'Lecturer Code', 'key' => 'lecturer_code'],
     ['label' => 'Name', 'key' => 'name'],
     ['label' => 'Email', 'key' => 'email_binus_edu'],
@@ -11,7 +11,7 @@
 ]">
     @forelse ($lecturers as $lecturer)
         <tr data-row-href="{{ route('lecturers.profile', $lecturer->id) }}" class="cursor-pointer">
-            <td>{{ $lecturer->batchLabels() }}</td>
+            <td>{{ $lecturer->row_batch_name ?? '-' }}</td>
             <td>{{ $lecturer->lecturer_code }}</td>
             <td>{{ $lecturer->name }}</td>
             <td>{{ $lecturer->email_binus_edu }}</td>

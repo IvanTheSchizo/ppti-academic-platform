@@ -112,7 +112,12 @@ class BatchMultiSelectFilterTest extends TestCase
         $multiResponse->assertSee('Dr. Overlap');
         $multiResponse->assertSee('Dr. Twenty');
         $multiResponse->assertDontSee('Dr. Nineteen');
-        $this->assertSame(1, substr_count($multiResponse->getContent(), route('lecturers.profile', $lecturerOverlap->id)));
+        $this->assertSame(2, substr_count($multiResponse->getContent(), route('lecturers.profile', $lecturerOverlap->id)));
+        $multiResponse->assertViewHas('stats', [
+            'total' => 2,
+            'active' => 2,
+            'inactive' => 0,
+        ]);
         $multiResponse->assertSee('aria-expanded="true"', false);
         $multiResponse->assertSee('name="batch[]"', false);
 

@@ -25,9 +25,9 @@ class LecturerController extends Controller
             'inactive' => $exportLecturers->where('status', 'Inactive')->count(),
         ];
 
-        // Pagination (retaining all active query parameters)
+        // Pagination (one row per lecturer-batch pair, retaining all active query parameters)
         $perPage = max((int) $request->input('per_page', 10), 1);
-        $lecturers = $query->paginate($perPage)->withQueryString();
+        $lecturers = $this->filteredLecturerRowsQuery($request)->paginate($perPage)->withQueryString();
 
         if ($request->wantsJson()) {
             return response()->json($lecturers);
@@ -88,6 +88,63 @@ class LecturerController extends Controller
             $query->orderBy($sort, $direction);
         } else {
             $query->orderBy('name', 'asc');
+        }
+
+        return $query;
+    }
+
+    /**
+     * Query one row per (lecturer, batch) pair for the Lecturer List table.
+     */
+    private function filteredLecturerRowsQuery(Request $request)
+    {
+        $query = Lecturer::query()
+            ->leftJoin('batch_lecturer', 'lecturers.id', '=', 'batch_lecturer.lecturer_id')
+            ->leftJoin('batches', 'batch_lecturer.batch_id', '=', 'batches.id')
+            ->select('lecturers.*', 'batches.batch_name as row_batch_name');
+
+        if ($request->filled('q')) {
+            $q = $request->input('q');
+            $query->where(function ($sub) use ($q) {
+                $sub->where('lecturers.name', 'like', "%{$q}%")
+                    ->orWhere('lecturers.lecturer_code', 'like', "%{$q}%")
+                    ->orWhere('lecturers.nip', 'like', "%{$q}%")
+                    ->orWhere('lecturers.email_binus_edu', 'like', "%{$q}%")
+                    ->orWhere('lecturers.email_binus_ac_id', 'like', "%{$q}%")
+                    ->orWhere('batches.batch_name', 'like', "%{$q}%");
+            });
+        }
+
+        $selectedStatuses = $this->multiFilterValues($request, 'status');
+        if ($selectedStatuses !== []) {
+            $query->whereIn('lecturers.status', $selectedStatuses);
+        }
+
+        $selectedBatches = $this->multiFilterValues($request, 'batch');
+        if ($selectedBatches !== []) {
+            $query->whereIn('batches.batch_name', $selectedBatches);
+        }
+
+        $selectedJjas = $this->multiFilterValues($request, 'jja');
+        if ($selectedJjas !== []) {
+            $query->whereIn('lecturers.jja', $selectedJjas);
+        }
+
+        $selectedEducations = $this->multiFilterValues($request, 'latest_education');
+        if ($selectedEducations !== []) {
+            $query->whereIn('lecturers.latest_education', $selectedEducations);
+        }
+
+        $sortable = ['lecturer_code', 'name', 'email_binus_edu', 'status'];
+        $sort = $request->input('sort');
+        $direction = strtolower($request->input('direction', 'asc')) === 'desc' ? 'desc' : 'asc';
+
+        if ($sort === 'batch') {
+            $query->orderBy('batches.batch_name', $direction)->orderBy('lecturers.name', 'asc');
+        } elseif (in_array($sort, $sortable, true)) {
+            $query->orderBy("lecturers.{$sort}", $direction)->orderBy('batches.batch_name', 'asc');
+        } else {
+            $query->orderBy('lecturers.name', 'asc')->orderBy('batches.batch_name', 'asc');
         }
 
         return $query;

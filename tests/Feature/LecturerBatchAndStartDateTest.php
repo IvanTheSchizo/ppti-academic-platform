@@ -42,12 +42,16 @@ class LecturerBatchAndStartDateTest extends TestCase
 
         $response = $this->get(route('lecturers.index'));
         $response->assertOk();
-        $response->assertSee('PPTI19, PPTI20');
+        $response->assertSee('<td>PPTI19</td>', false);
+        $response->assertSee('<td>PPTI20</td>', false);
+        $this->assertSame(2, substr_count($response->getContent(), route('lecturers.profile', $lecturer1->id)));
+        $this->assertSame(1, substr_count($response->getContent(), route('lecturers.profile', $lecturer2->id)));
         $response->assertSee('Dr. Multi Batch');
         $response->assertSee('Dr. Single Batch');
 
         $filtered = $this->get(route('lecturers.index', ['batch' => 'PPTI20']));
         $filtered->assertOk();
+        $this->assertSame(1, substr_count($filtered->getContent(), route('lecturers.profile', $lecturer1->id)));
         $filtered->assertSee('Dr. Multi Batch');
         $filtered->assertDontSee('Dr. Single Batch');
     }
