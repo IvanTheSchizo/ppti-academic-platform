@@ -32,6 +32,10 @@
         <x-form.text-input name="status_reason" :value="old('status_reason')" placeholder="Reason for On Leave or Dropout" maxlength="1000" autocomplete="off" />
     </x-form.field>
 
+    <x-form.field name="graduation_date" label="Graduation Date" data-graduation-date :class="old('status', 'Active') === 'Graduated' ? '' : 'hidden'">
+        <x-form.text-input type="date" name="graduation_date" :value="old('graduation_date')" />
+    </x-form.field>
+
     <x-form.field name="gender" label="Gender">
         <x-form.select name="gender">
             <option value="">Select Gender</option>

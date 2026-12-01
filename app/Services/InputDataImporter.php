@@ -25,7 +25,7 @@ class InputDataImporter
 
     /** tab => column => required? */
     public const COLUMNS = [
-        'student' => ['nim' => true, 'name' => true, 'batch' => true, 'status' => false, 'status_reason' => false, 'gender' => false, 'email' => false, 'phone_number' => false, 'date_of_birth' => false, 'cumulative_gpa' => false],
+        'student' => ['nim' => true, 'name' => true, 'batch' => true, 'status' => false, 'status_reason' => false, 'graduation_date' => false, 'gender' => false, 'email' => false, 'phone_number' => false, 'date_of_birth' => false, 'cumulative_gpa' => false],
         'lecturer' => ['lecturer_code' => true, 'name' => true, 'batch' => false, 'job_start_date' => false, 'jja' => false, 'latest_education' => false, 'status' => false, 'status_reason' => false, 'gender' => false, 'email_binus_edu' => false, 'email_binus_ac_id' => false, 'phone_number' => false],
         'course' => ['course_code' => true, 'course_name' => true, 'sks' => true],
         'course-record' => ['course_code' => true, 'period' => true, 'batch' => true, 'lecturer_code' => true, 'ikadq' => false, 'students' => false],
@@ -180,6 +180,12 @@ class InputDataImporter
             ? ($rawReason ?? $existing?->status_reason)
             : null;
 
+        $rawGraduationDate = trim((string) ($row['graduation_date'] ?? ''));
+        $parsedGraduationDate = $rawGraduationDate !== ''
+            ? $this->date($rawGraduationDate, $errors, 'Graduation date', true)
+            : $existing?->graduation_date?->toDateString();
+        $graduationDate = $status === 'Graduated' ? $parsedGraduationDate : null;
+
         $validator = Validator::make([
             'nim' => $row['nim'],
             'name' => $row['name'],
@@ -210,7 +216,7 @@ class InputDataImporter
             $notices[] = "Existing student \"{$row['nim']}\" will be updated.";
         }
 
-        $data = $validator->validated() + ['batch_id' => $batch?->id, 'date_of_birth' => $dob];
+        $data = $validator->validated() + ['batch_id' => $batch?->id, 'date_of_birth' => $dob, 'graduation_date' => $graduationDate];
 
         // If the batch does not exist yet, keep its natural key in the preview payload.
         // It is resolved to an actual record only when the user confirms the import.
@@ -363,11 +369,12 @@ class InputDataImporter
 
             unset($data['_batch_name'], $data['_notices']);
 
-            $fields = ['nim', 'name', 'batch_id', 'status', 'status_reason', 'gender', 'email', 'phone_number', 'date_of_birth', 'cumulative_gpa'];
+            $fields = ['nim', 'name', 'batch_id', 'status', 'status_reason', 'graduation_date', 'gender', 'email', 'phone_number', 'date_of_birth', 'cumulative_gpa'];
             $existing = Student::where('nim', $data['nim'])->first();
 
             if ($existing) {
                 $old = $audit->snapshot($existing, $fields);
+                $old['graduation_date'] = $existing->graduation_date?->toDateString();
                 $data['cumulative_gpa'] = $data['cumulative_gpa'] !== null
                     ? round((float) $data['cumulative_gpa'], 2)
                     : $existing->cumulative_gpa;
@@ -375,6 +382,7 @@ class InputDataImporter
                 $existing->update($data);
                 $existing->refresh();
                 $new = $audit->snapshot($existing, $fields);
+                $new['graduation_date'] = $existing->graduation_date?->toDateString();
 
                 if ($old !== $new) {
                     $audit->record('UPDATE', 'Student', $existing->id, $old, $new);
@@ -386,7 +394,9 @@ class InputDataImporter
             $data['cumulative_gpa'] = $data['cumulative_gpa'] !== null ? round((float) $data['cumulative_gpa'], 2) : 0;
 
             $student = Student::create($data);
-            $audit->record('CREATE', 'Student', $student->id, null, $audit->snapshot($student, $fields));
+            $snapshot = $audit->snapshot($student, $fields);
+            $snapshot['graduation_date'] = $student->graduation_date?->toDateString();
+            $audit->record('CREATE', 'Student', $student->id, null, $snapshot);
         });
     }
 

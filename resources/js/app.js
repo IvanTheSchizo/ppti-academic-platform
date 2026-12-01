@@ -1224,15 +1224,23 @@ const initMultiSelect = (root) => {
 
 document.querySelectorAll('[data-multi-select]').forEach(initMultiSelect);
 
-// Show status reason field only when status requires one (On Leave, Dropout, or Inactive).
+// Show conditional status fields: reason (On Leave/Dropout/Inactive) and graduation date (Graduated).
 const syncStatusReason = (select) => {
-    const field = select.closest('form')?.querySelector('[data-status-reason]');
-    if (!field) {
+    const form = select.closest('form');
+    if (!form) {
         return;
     }
 
-    const needsReason = select.value === 'On Leave' || select.value === 'Dropout' || select.value === 'Inactive';
-    field.classList.toggle('hidden', !needsReason);
+    const reasonField = form.querySelector('[data-status-reason]');
+    if (reasonField) {
+        const needsReason = select.value === 'On Leave' || select.value === 'Dropout' || select.value === 'Inactive';
+        reasonField.classList.toggle('hidden', !needsReason);
+    }
+
+    const graduationField = form.querySelector('[data-graduation-date]');
+    if (graduationField) {
+        graduationField.classList.toggle('hidden', select.value !== 'Graduated');
+    }
 };
 
 document.querySelectorAll('[data-status-select]').forEach(syncStatusReason);

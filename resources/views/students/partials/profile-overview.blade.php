@@ -5,6 +5,9 @@
             <x-ui.detail label="Batch">{{ $student->batch?->batch_name ?? '-' }}</x-ui.detail>
             <x-ui.detail label="Cumulative GPA">{{ number_format((float) $student->cumulative_gpa, 2) }}</x-ui.detail>
             <x-ui.detail label="Academic Status">{{ $student->status }}</x-ui.detail>
+            @if ($student->status === 'Graduated' || filled($student->graduation_date))
+                <x-ui.detail label="Graduation Date">{{ $student->graduation_date?->format('j F Y') ?? '-' }}</x-ui.detail>
+            @endif
             @if (in_array($student->status, \App\Models\Student::REASON_STATUSES, true) || filled($student->status_reason))
                 <x-ui.detail label="Reason">{{ $student->status_reason ?: '-' }}</x-ui.detail>
             @endif

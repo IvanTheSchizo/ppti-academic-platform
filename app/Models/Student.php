@@ -20,6 +20,7 @@ class Student extends Model
         'class_id',
         'status',
         'status_reason',
+        'graduation_date',
         'gender',
         'email',
         'phone_number',
@@ -31,6 +32,7 @@ class Student extends Model
     protected $casts = [
         'cumulative_gpa' => 'decimal:2',
         'date_of_birth' => 'date',
+        'graduation_date' => 'date',
     ];
 
     public function photoUrl(): ?string
