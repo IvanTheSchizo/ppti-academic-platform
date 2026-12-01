@@ -1,4 +1,4 @@
-{{-- Edit Student modal (profile page). Expects $student, $classGroups and $periods. --}}
+{{-- Edit Student modal (profile page). Expects $student, $batches and $periods. --}}
 @php
     $semesterRows = old('semesters', $student->semesterGpas->map(fn ($row) => [
         'period_id' => $row->period_id,
@@ -20,16 +20,11 @@
                 <x-form.text-input name="name" :value="old('name', $student->name)" required maxlength="255" autocomplete="name" />
             </x-form.field>
 
-            <x-form.field name="batch" label="Batch" :caps="true">
-                {{-- Batch follows the selected class --}}
-                <x-form.text-input id="batch" :value="$student->classGroup?->batch?->batch_name" readonly tabindex="-1" data-batch-output class="bg-page" />
-            </x-form.field>
-
-            <x-form.field name="class_id" label="Class" :caps="true">
-                <x-form.select name="class_id" required data-class-select>
-                    <option value="">Select Class</option>
-                    @foreach ($classGroups as $classGroup)
-                        <option value="{{ $classGroup->id }}" data-batch="{{ $classGroup->batch?->batch_name }}" @selected((string) old('class_id', $student->class_id) === (string) $classGroup->id)>{{ $classGroup->class_code }}</option>
+            <x-form.field name="batch_id" label="Batch" :caps="true">
+                <x-form.select name="batch_id" required>
+                    <option value="">Select Batch</option>
+                    @foreach ($batches as $batch)
+                        <option value="{{ $batch->id }}" @selected((string) old('batch_id', $student->batch_id) === (string) $batch->id)>{{ $batch->batch_name }}</option>
                     @endforeach
                 </x-form.select>
             </x-form.field>

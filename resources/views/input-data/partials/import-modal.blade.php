@@ -26,13 +26,11 @@
                 <a href="{{ route('input-data.import.template', $tab) }}" class="text-link hover:underline">Download template</a>
             </p>
             @if ($tab === 'student')
-                <p class="text-body text-muted">For each student, include both <strong>batch</strong> and <strong>class_code</strong>. Missing batches and classes will be created automatically when you confirm the import; existing ones will be reused.</p>
-            @elseif ($tab === 'class')
-                <p class="text-body text-muted">Missing batches will be created automatically when you confirm the import. Existing batches will be reused.</p>
+                <p class="text-body text-muted">Missing batches will be created automatically when you confirm the import; existing ones will be reused.</p>
             @elseif ($tab === 'lecturer')
                 <p class="text-body text-muted">Existing lecturers matched by <strong>lecturer_code</strong> will be updated; blank cells retain their current values. Separate multiple batches with <strong>;</strong> (e.g. PPTI18;PPTI19); missing batches will be created automatically.</p>
             @elseif ($tab === 'course-record')
-                <p class="text-body text-muted">Missing periods will be created automatically when you confirm the import; existing ones will be reused.</p>
+                <p class="text-body text-muted">Missing periods and batches will be created automatically when you confirm the import; existing ones will be reused.</p>
             @endif
         </div>
 

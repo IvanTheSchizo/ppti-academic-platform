@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Batch;
-use App\Models\ClassGroup;
 use App\Models\Course;
 use App\Models\CourseRecord;
 use App\Models\Lecturer;
@@ -18,10 +17,10 @@ use Illuminate\Validation\Rule;
 
 class InputDataController extends Controller
 {
-    public const TABS = ['batch', 'period', 'student', 'lecturer', 'course', 'class', 'course-record', 'grades'];
+    public const TABS = ['batch', 'period', 'student', 'lecturer', 'course', 'course-record', 'grades'];
 
     /** Tabs with CSV import support. Batch and period are entered through their forms. */
-    public const IMPORT_TABS = ['student', 'lecturer', 'course', 'class', 'course-record', 'grades'];
+    public const IMPORT_TABS = ['student', 'lecturer', 'course', 'course-record', 'grades'];
 
     public function index()
     {
@@ -32,7 +31,7 @@ class InputDataController extends Controller
     {
         $data = match ($tab) {
             'batch' => [
-                'batchesList' => Batch::withCount('classes')
+                'batchesList' => Batch::withCount('students')
                     ->orderBy('batch_name')
                     ->get(),
             ],
@@ -43,20 +42,18 @@ class InputDataController extends Controller
             ],
             'student' => [
                 'batches' => $this->batches(),
-                'classGroups' => ClassGroup::orderBy('class_code')->get(),
                 'periods' => Period::orderBy('start_date')->get(['id', 'period_name']),
             ],
             'lecturer' => ['batches' => $this->batches()],
-            'class' => ['batches' => $this->batches()],
             'course-record' => [
                 'courses' => Course::orderBy('course_code')->get(),
                 'periods' => Period::orderBy('start_date')->get(['id', 'period_name']),
-                'classGroups' => ClassGroup::orderBy('class_code')->get(),
+                'batches' => $this->batches(),
                 'lecturers' => Lecturer::orderBy('name')->get(['id', 'name', 'lecturer_code']),
                 'initialStudents' => $this->studentRows(old('students', [])),
             ],
             'grades' => [
-                'records' => CourseRecord::with(['course', 'period', 'classGroup'])->orderBy('record_code')->get(),
+                'records' => CourseRecord::with(['course', 'period', 'batch'])->orderBy('record_code')->get(),
                 'initialStudents' => $this->studentRows(array_keys(old('grades', [])), old('grades', [])),
             ],
             default => [],
@@ -73,7 +70,6 @@ class InputDataController extends Controller
             'student' => $this->storeStudent($request, $auditLogger),
             'lecturer' => $this->storeLecturer($request, $auditLogger),
             'course' => $this->storeCourse($request, $auditLogger),
-            'class' => $this->storeClass($request, $auditLogger),
             'course-record' => $this->storeCourseRecord($request, $auditLogger),
             'grades' => $this->storeGrades($request, $auditLogger),
         };
@@ -82,19 +78,19 @@ class InputDataController extends Controller
     }
 
     /**
-     * JSON: students matching a name/NIM search, or every student in a class.
+     * JSON: students matching a name/NIM search, or every student in a batch.
      */
     public function searchStudents(Request $request)
     {
-        $query = Student::with('classGroup.batch')->orderBy('nim');
+        $query = Student::with('batch')->orderBy('nim');
 
         // Hide students already enrolled in this course record.
         if ($request->filled('exclude_record')) {
             $query->whereNotIn('id', StudentGrade::where('course_record_id', $request->integer('exclude_record'))->select('student_id'));
         }
 
-        if ($request->filled('class_id')) {
-            $query->where('class_id', $request->integer('class_id'))->limit(300);
+        if ($request->filled('batch_id')) {
+            $query->where('batch_id', $request->integer('batch_id'))->limit(300);
         } else {
             $q = trim((string) $request->input('q'));
 
@@ -113,7 +109,7 @@ class InputDataController extends Controller
      */
     public function recordStudents(CourseRecord $courseRecord)
     {
-        $grades = $courseRecord->studentGrades()->with('student.classGroup.batch')->get();
+        $grades = $courseRecord->studentGrades()->with('student.batch')->get();
 
         return response()->json(
             $grades->sortBy(fn ($grade) => $grade->student->nim)
@@ -158,7 +154,7 @@ class InputDataController extends Controller
         $validated = $request->validate([
             'nim' => 'required|string|max:255|unique:students,nim',
             'name' => 'required|string|max:255',
-            'class_id' => 'required|exists:class_groups,id',
+            'batch_id' => 'required|exists:batches,id',
             'status' => 'required|in:'.implode(',', Student::STATUSES),
             'status_reason' => 'nullable|string|max:1000',
             'gender' => 'nullable|in:Male,Female',
@@ -184,7 +180,7 @@ class InputDataController extends Controller
 
         DB::transaction(function () use ($validated, $semesters, $auditLogger) {
             $student = Student::create($validated);
-            $auditLogger->record('CREATE', 'Student', $student->id, null, $auditLogger->snapshot($student, ['nim', 'name', 'class_id', 'status', 'status_reason', 'gender', 'email', 'phone_number', 'date_of_birth', 'cumulative_gpa']));
+            $auditLogger->record('CREATE', 'Student', $student->id, null, $auditLogger->snapshot($student, ['nim', 'name', 'batch_id', 'status', 'status_reason', 'gender', 'email', 'phone_number', 'date_of_birth', 'cumulative_gpa']));
 
             $student->semesterGpas()->createMany(
                 $semesters->map(fn ($row) => ['period_id' => $row['period_id'], 'gpa' => $row['gpa']])->all()
@@ -250,32 +246,14 @@ class InputDataController extends Controller
         return 'Course added successfully.';
     }
 
-    private function storeClass(Request $request, AuditLogger $auditLogger): string
-    {
-        $validated = $request->validate([
-            'batch_id' => 'required|exists:batches,id',
-            'class_code' => [
-                'required', 'string', 'max:20',
-                Rule::unique('class_groups', 'class_code')->where('batch_id', $request->input('batch_id')),
-            ],
-        ], [
-            'class_code.unique' => 'This class already exists in the selected batch.',
-        ]);
-
-        $classGroup = ClassGroup::create($validated);
-        $auditLogger->record('CREATE', 'ClassGroup', $classGroup->id, null, $auditLogger->snapshot($classGroup, ['batch_id', 'class_code']));
-
-        return 'Class added successfully.';
-    }
-
     private function storeCourseRecord(Request $request, AuditLogger $auditLogger): string
     {
         $validated = $request->validate([
             'course_id' => 'required|exists:courses,id',
             'period_id' => 'required|exists:periods,id',
-            'class_id' => [
-                'required', 'exists:class_groups,id',
-                Rule::unique('course_records', 'class_id')
+            'batch_id' => [
+                'required', 'exists:batches,id',
+                Rule::unique('course_records', 'batch_id')
                     ->where('course_id', $request->input('course_id'))
                     ->where('period_id', $request->input('period_id')),
             ],
@@ -284,14 +262,14 @@ class InputDataController extends Controller
             'students' => 'nullable|array',
             'students.*' => 'exists:students,id|distinct',
         ], [
-            'class_id.unique' => 'A course record for this course, period and class already exists.',
+            'batch_id.unique' => 'A course record for this course, period and batch already exists.',
         ]);
 
         DB::transaction(function () use ($validated, $auditLogger) {
             $record = CourseRecord::create([
                 'course_id' => $validated['course_id'],
                 'period_id' => $validated['period_id'],
-                'class_id' => $validated['class_id'],
+                'batch_id' => $validated['batch_id'],
                 'lecturer_id' => $validated['lecturer_id'],
                 'record_code' => CourseRecord::nextCodeFor(Period::find($validated['period_id'])),
             ]);
@@ -307,7 +285,7 @@ class InputDataController extends Controller
             }
 
             $auditLogger->record('CREATE', 'CourseRecord', $record->id, null, [
-                'course_record' => $auditLogger->snapshot($record, ['record_code', 'course_id', 'period_id', 'class_id', 'lecturer_id']),
+                'course_record' => $auditLogger->snapshot($record, ['record_code', 'course_id', 'period_id', 'batch_id', 'lecturer_id']),
                 'ikadq' => $ikadq,
             ]);
 
@@ -378,7 +356,7 @@ class InputDataController extends Controller
             return [];
         }
 
-        return Student::with('classGroup.batch')
+        return Student::with('batch')
             ->whereIn('id', $ids)
             ->orderBy('nim')
             ->get()
@@ -392,8 +370,7 @@ class InputDataController extends Controller
             'id' => $student->id,
             'nim' => $student->nim,
             'name' => $student->name,
-            'batch' => $student->classGroup?->batch?->batch_name ?? '-',
-            'class' => $student->classGroup?->class_code ?? '-',
+            'batch' => $student->batch?->batch_name ?? '-',
             'grade' => $grade,
         ];
     }

@@ -23,13 +23,13 @@
         id="download-course-records-modal"
         title="Download Course Records"
         :action="route('course-records.export')"
-        :columns="['Record Code', 'Period', 'Course ID', 'Class', 'Lecturer Code']"
-        search-placeholder="Search by record code, course, or lecturer"
+        :columns="['Record Code', 'Period', 'Course ID', 'Batch', 'Lecturer Code']"
+        search-placeholder="Search by record code, course, batch, or lecturer"
         item-label="course record"
     >
         @forelse ($exportCourseRecords as $record)
             @php
-                $searchString = strtolower($record->record_code . ' ' . $record->period . ' ' . $record->course_id . ' ' . $record->class . ' ' . $record->lecturer_code);
+                $searchString = strtolower($record->record_code . ' ' . $record->period . ' ' . $record->course_id . ' ' . $record->batch . ' ' . $record->lecturer_code);
             @endphp
             <tr data-download-row data-search="{{ $searchString }}" class="cursor-pointer transition-colors hover:bg-page">
                 <td class="px-3 py-3 text-center">
@@ -38,7 +38,7 @@
                 <td class="px-3 py-3 font-medium text-text">{{ $record->record_code }}</td>
                 <td class="px-3 py-3">{{ $record->period }}</td>
                 <td class="px-3 py-3">{{ $record->course_id }}</td>
-                <td class="px-3 py-3 font-medium text-text">{{ $record->class }}</td>
+                <td class="px-3 py-3 font-medium text-text">{{ $record->batch }}</td>
                 <td class="px-3 py-3">{{ $record->lecturer_code }}</td>
             </tr>
         @empty

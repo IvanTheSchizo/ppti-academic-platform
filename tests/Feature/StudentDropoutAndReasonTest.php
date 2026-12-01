@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Admin;
 use App\Models\Batch;
-use App\Models\ClassGroup;
 use App\Models\Student;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -24,12 +23,11 @@ class StudentDropoutAndReasonTest extends TestCase
         $this->actingAs($admin);
 
         $batch = Batch::create(['batch_name' => 'PPTI20']);
-        $classGroup = ClassGroup::create(['batch_id' => $batch->id, 'class_code' => 'PPTI 20A']);
 
         $this->post(route('input-data.store', 'student'), [
             'nim' => '2910000001',
             'name' => 'Student Dropout',
-            'class_id' => $classGroup->id,
+            'batch_id' => $batch->id,
             'status' => 'Dropout',
             'status_reason' => 'Transferred to another university',
         ])->assertRedirect();
@@ -52,7 +50,7 @@ class StudentDropoutAndReasonTest extends TestCase
         $this->put(route('students.update', $student->id), [
             'nim' => '2910000001',
             'name' => 'Student Dropout',
-            'class_id' => $classGroup->id,
+            'batch_id' => $batch->id,
             'status' => 'On Leave',
             'status_reason' => 'Medical leave for one semester',
         ])->assertRedirect();
@@ -73,7 +71,7 @@ class StudentDropoutAndReasonTest extends TestCase
         $this->put(route('students.update', $student->id), [
             'nim' => '2910000001',
             'name' => 'Student Dropout',
-            'class_id' => $classGroup->id,
+            'batch_id' => $batch->id,
             'status' => 'Active',
             'status_reason' => 'Should be cleared',
         ])->assertRedirect();
@@ -92,9 +90,9 @@ class StudentDropoutAndReasonTest extends TestCase
         $this->actingAs($admin);
 
         $csv = implode("\n", [
-            'nim,name,class_code,batch,status,status_reason',
-            '2920000001,CSV Dropout,PPTI 20A,PPTI20,Dropout,Personal reasons',
-            '2920000002,CSV Leave,PPTI 20A,PPTI20,On Leave,Family emergency',
+            'nim,name,batch,status,status_reason',
+            '2920000001,CSV Dropout,PPTI20,Dropout,Personal reasons',
+            '2920000002,CSV Leave,PPTI20,On Leave,Family emergency',
         ]);
 
         $file = UploadedFile::fake()->createWithContent('students_status.csv', $csv);
@@ -114,9 +112,9 @@ class StudentDropoutAndReasonTest extends TestCase
 
         // Re-import: blank reason retains existing reason for Dropout; switching to Active clears reason
         $reimportCsv = implode("\n", [
-            'nim,name,class_code,batch,status,status_reason',
-            '2920000001,CSV Dropout,PPTI 20A,PPTI20,Dropout,',
-            '2920000002,CSV Leave,PPTI 20A,PPTI20,Active,',
+            'nim,name,batch,status,status_reason',
+            '2920000001,CSV Dropout,PPTI20,Dropout,',
+            '2920000002,CSV Leave,PPTI20,Active,',
         ]);
 
         $reimportFile = UploadedFile::fake()->createWithContent('students_status_reimport.csv', $reimportCsv);

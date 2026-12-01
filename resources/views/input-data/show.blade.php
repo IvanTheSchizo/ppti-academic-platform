@@ -7,7 +7,6 @@
     $tabs = [
         // Keep tabs in dependency/workflow order; route keys and form behavior stay unchanged.
         'batch' => ['Batch', 'work', 'New Batch', 'Add Batch'],
-        'class' => ['Class', 'groups', 'New Class', 'Add Class'],
         'student' => ['Student', 'person', 'New Student', 'Add Student'],
         'period' => ['Period', 'date_range', 'New Period', 'Add Period'],
         'lecturer' => ['Lecturer', 'badge', 'New Lecturer', 'Add Lecturer'],
@@ -80,11 +79,11 @@
             @if ($batchesList->isEmpty())
                 <p class="py-6 text-center text-body text-muted">No batches yet. Add your first batch using the form above.</p>
             @else
-                <x-ui.table :headings="[['label' => 'Batch Name', 'sortable' => false], ['label' => 'Classes', 'sortable' => false]]">
+                <x-ui.table :headings="[['label' => 'Batch Name', 'sortable' => false], ['label' => 'Students', 'sortable' => false]]">
                     @foreach ($batchesList as $batch)
                         <tr>
                             <td>{{ $batch->batch_name }}</td>
-                            <td>{{ $batch->classes_count }}</td>
+                            <td>{{ $batch->students_count }}</td>
                         </tr>
                     @endforeach
                 </x-ui.table>

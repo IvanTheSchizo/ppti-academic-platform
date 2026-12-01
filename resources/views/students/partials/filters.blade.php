@@ -6,15 +6,12 @@
 
     $selectedBatches = $normalizeFilter('batch');
     $selectedStatuses = $normalizeFilter('status');
-    $selectedClasses = $normalizeFilter('class');
 
     $batchOptions = $batches->map(fn ($batch) => ['value' => $batch->batch_name, 'label' => $batch->batch_name])->all();
     $statusOptions = collect(\App\Models\Student::STATUSES)->map(fn ($status) => ['value' => $status, 'label' => $status])->all();
-    $classOptions = $classes->map(fn ($classCode) => ['value' => $classCode, 'label' => $classCode])->all();
 
     $filtersOpen = $selectedBatches !== []
         || $selectedStatuses !== []
-        || $selectedClasses !== []
         || collect(['gpa_min', 'gpa_max'])->contains(fn ($key) => filled(request()->query($key)));
 @endphp
 
@@ -27,7 +24,7 @@
         </x-ui.button>
     </div>
 
-    <div id="student-filters" @unless ($filtersOpen) hidden @endunless class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div id="student-filters" @unless ($filtersOpen) hidden @endunless class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div>
             <x-form.label>Batch</x-form.label>
             <x-form.multi-select
@@ -48,18 +45,6 @@
                 :selected="$selectedStatuses"
                 placeholder="All"
                 :searchable="false"
-            />
-        </div>
-
-        <div>
-            <x-form.label>Class</x-form.label>
-            <x-form.multi-select
-                name="class[]"
-                :options="$classOptions"
-                :selected="$selectedClasses"
-                placeholder="All"
-                search-placeholder="Search classes..."
-                empty-message="No classes available."
             />
         </div>
 

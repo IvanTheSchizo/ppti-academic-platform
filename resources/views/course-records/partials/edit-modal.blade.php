@@ -1,4 +1,4 @@
-{{-- Edit Course Record modal. Expects $record, $courses, $periods, $classGroups and $lecturers. --}}
+{{-- Edit Course Record modal. Expects $record, $courses, $periods, $batches and $lecturers. --}}
 <x-ui.modal id="edit-record-modal" title="Edit Course Record" size="lg">
     <form method="POST" action="{{ route('course-records.update', $record->id) }}" class="space-y-5">
         @csrf
@@ -23,11 +23,11 @@
                 </x-form.select>
             </x-form.field>
 
-            <x-form.field name="class_id" label="Class" :required="true">
-                <x-form.select name="class_id" required>
-                    <option value="">Select Class</option>
-                    @foreach ($classGroups as $classGroup)
-                        <option value="{{ $classGroup->id }}" @selected((string) old('class_id', $record->class_id) === (string) $classGroup->id)>{{ $classGroup->class_code }}</option>
+            <x-form.field name="batch_id" label="Batch" :required="true">
+                <x-form.select name="batch_id" required>
+                    <option value="">Select Batch</option>
+                    @foreach ($batches as $batch)
+                        <option value="{{ $batch->id }}" @selected((string) old('batch_id', $record->batch_id) === (string) $batch->id)>{{ $batch->batch_name }}</option>
                     @endforeach
                 </x-form.select>
             </x-form.field>

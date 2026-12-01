@@ -36,7 +36,7 @@
                 <x-ui.detail label="Course Code">{{ $record->course?->course_code ?? '-' }}</x-ui.detail>
                 <x-ui.detail label="Course Name">{{ $record->course?->course_name ?? '-' }}</x-ui.detail>
                 <x-ui.detail label="Academic Period">{{ $record->period?->period_name ?? '-' }}</x-ui.detail>
-                <x-ui.detail label="Class">{{ $record->classGroup?->class_code ?? '-' }}</x-ui.detail>
+                <x-ui.detail label="Batch">{{ $record->batch?->batch_name ?? '-' }}</x-ui.detail>
                 <x-ui.detail label="Lecturer">
                     @if ($record->lecturer)
                         <a href="{{ route('lecturers.profile', $record->lecturer->id) }}" class="rounded-ui hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">{{ $record->lecturer->name }}</a>
@@ -67,18 +67,16 @@
                 ['label' => 'NIM', 'sortable' => false],
                 ['label' => 'Name', 'sortable' => false],
                 ['label' => 'Batch', 'sortable' => false],
-                ['label' => 'Class', 'sortable' => false],
             ]" id="record-students-table">
                 @forelse ($students as $student)
                     <tr data-row-href="{{ route('students.profile', $student->id) }}" class="cursor-pointer">
                         <td>{{ $student->nim }}</td>
                         <td>{{ $student->name }}</td>
-                        <td>{{ $student->classGroup?->batch?->batch_name ?? '-' }}</td>
-                        <td>{{ $student->classGroup?->class_code ?? '-' }}</td>
+                        <td>{{ $student->batch?->batch_name ?? '-' }}</td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="4">
+                        <td colspan="3">
                             <x-ui.empty-state title="No students yet" description="Use Add Students to enrol students in this course record." icon="search" />
                         </td>
                     </tr>
@@ -106,7 +104,7 @@
         id="download-record-students-modal"
         title="Download Enrolled Students"
         :action="route('course-records.show.export', $record->id)"
-        :columns="['NIM', 'Name', 'Batch', 'Class']"
+        :columns="['NIM', 'Name', 'Batch']"
         search-placeholder="Search enrolled students by name or NIM"
         item-label="student"
     >
@@ -115,9 +113,8 @@
         @endphp
         @forelse ($enrolledStudents as $student)
             @php
-                $batchName = $student->classGroup?->batch?->batch_name ?? '-';
-                $classCode = $student->classGroup?->class_code ?? '-';
-                $searchString = strtolower($student->nim . ' ' . $student->name . ' ' . $batchName . ' ' . $classCode);
+                $batchName = $student->batch?->batch_name ?? '-';
+                $searchString = strtolower($student->nim . ' ' . $student->name . ' ' . $batchName);
             @endphp
             <tr data-download-row data-search="{{ $searchString }}" class="cursor-pointer transition-colors hover:bg-page">
                 <td class="px-3 py-3 text-center">
@@ -126,11 +123,10 @@
                 <td class="px-3 py-3 font-medium text-text">{{ $student->nim }}</td>
                 <td class="px-3 py-3">{{ $student->name }}</td>
                 <td class="px-3 py-3">{{ $batchName }}</td>
-                <td class="px-3 py-3 font-medium text-text">{{ $classCode }}</td>
             </tr>
         @empty
             <tr>
-                <td colspan="5" class="p-6 text-center text-muted">No students enrolled yet.</td>
+                <td colspan="4" class="p-6 text-center text-muted">No students enrolled yet.</td>
             </tr>
         @endforelse
     </x-ui.download-modal>

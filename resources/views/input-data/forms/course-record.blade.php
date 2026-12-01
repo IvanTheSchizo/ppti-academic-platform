@@ -17,11 +17,11 @@
         </x-form.select>
     </x-form.field>
 
-    <x-form.field name="class_id" label="Class" :required="true">
-        <x-form.select name="class_id" id="class_id">
-            <option value="">Select Class</option>
-            @foreach ($classGroups as $classGroup)
-                <option value="{{ $classGroup->id }}" @selected((string) old('class_id') === (string) $classGroup->id)>{{ $classGroup->class_code }}</option>
+    <x-form.field name="batch_id" label="Batch" :required="true">
+        <x-form.select name="batch_id" id="batch_id">
+            <option value="">Select Batch</option>
+            @foreach ($batches as $batch)
+                <option value="{{ $batch->id }}" @selected((string) old('batch_id') === (string) $batch->id)>{{ $batch->batch_name }}</option>
             @endforeach
         </x-form.select>
     </x-form.field>
@@ -42,5 +42,5 @@
 
 @include('input-data.partials.student-picker', [
     'initialStudents' => $initialStudents,
-    'classSelect'     => 'select[name=class_id]',
+    'batchSelect'     => 'select[name=batch_id]',
 ])

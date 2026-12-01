@@ -22,4 +22,14 @@ class Batch extends Model
     {
         return $this->belongsToMany(Lecturer::class);
     }
+
+    public function students()
+    {
+        return $this->hasMany(Student::class);
+    }
+
+    public function courseRecords()
+    {
+        return $this->hasMany(CourseRecord::class);
+    }
 }

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Batch;
-use App\Models\ClassGroup;
 use App\Models\Period;
 use App\Models\Student;
 use App\Services\AuditLogger;
@@ -44,9 +43,7 @@ class StudentController extends Controller
             return (int) preg_replace('/\D/', '', $batch->batch_name);
         }, SORT_NUMERIC)->values();
 
-        $classes = ClassGroup::pluck('class_code')->unique()->sort()->values();
-
-        return view('students.index', compact('students', 'exportStudents', 'stats', 'batches', 'classes'));
+        return view('students.index', compact('students', 'exportStudents', 'stats', 'batches'));
     }
 
     public function export(Request $request)
@@ -62,15 +59,14 @@ class StudentController extends Controller
 
         $callback = function () use ($query) {
             $file = fopen('php://output', 'w');
-            fputcsv($file, ['Batch', 'Student ID', 'Name', 'Class', 'Status', 'Reason', 'GPA']);
+            fputcsv($file, ['Batch', 'Student ID', 'Name', 'Status', 'Reason', 'GPA']);
 
             $query->chunk(200, function ($students) use ($file) {
                 foreach ($students as $student) {
                     fputcsv($file, [
-                        $student->classGroup?->batch?->batch_name ?? '-',
+                        $student->batch?->batch_name ?? '-',
                         $student->nim,
                         $student->name,
-                        $student->classGroup?->class_code ?? '-',
                         $student->status,
                         $student->status_reason ?? '-',
                         $student->cumulative_gpa,
@@ -86,7 +82,7 @@ class StudentController extends Controller
 
     private function filteredStudentsQuery(Request $request)
     {
-        $query = Student::with(['classGroup.batch']);
+        $query = Student::with(['batch']);
 
         // Search (Name or NIM)
         if ($request->filled('q')) {
@@ -101,7 +97,7 @@ class StudentController extends Controller
         $selectedBatches = $this->multiFilterValues($request, 'batch');
 
         if ($selectedBatches !== []) {
-            $query->whereHas('classGroup.batch', function ($q) use ($selectedBatches) {
+            $query->whereHas('batch', function ($q) use ($selectedBatches) {
                 $q->whereIn('batch_name', $selectedBatches);
             });
         }
@@ -111,15 +107,6 @@ class StudentController extends Controller
 
         if ($selectedStatuses !== []) {
             $query->whereIn('students.status', $selectedStatuses);
-        }
-
-        // Class Code Filter
-        $selectedClasses = $this->multiFilterValues($request, 'class');
-
-        if ($selectedClasses !== []) {
-            $query->whereHas('classGroup', function ($q) use ($selectedClasses) {
-                $q->whereIn('class_code', $selectedClasses);
-            });
         }
 
         // GPA Range Filters
@@ -135,14 +122,9 @@ class StudentController extends Controller
         $direction = strtolower($request->input('direction', 'asc')) === 'desc' ? 'desc' : 'asc';
 
         if ($sortColumn === 'batch') {
-            $query->join('class_groups', 'students.class_id', '=', 'class_groups.id')
-                ->join('batches', 'class_groups.batch_id', '=', 'batches.id')
+            $query->leftJoin('batches', 'students.batch_id', '=', 'batches.id')
                 ->select('students.*')
                 ->orderBy('batches.id', $direction);
-        } elseif ($sortColumn === 'class') {
-            $query->join('class_groups', 'students.class_id', '=', 'class_groups.id')
-                ->select('students.*')
-                ->orderBy('class_groups.class_code', $direction);
         } elseif ($sortColumn === 'gpa') {
             $query->orderBy('students.cumulative_gpa', $direction);
         } elseif (in_array($sortColumn, ['nim', 'name', 'status'])) {
@@ -156,7 +138,7 @@ class StudentController extends Controller
 
     public function show(Request $request, Student $student)
     {
-        $student->load('classGroup.batch');
+        $student->load('batch');
 
         if ($request->wantsJson()) {
             return response()->json($student);
@@ -194,13 +176,13 @@ class StudentController extends Controller
             $semesterGpa = $this->semesterAverages($student);
         }
 
-        $classGroups = ClassGroup::with('batch')->get()
-            ->sortBy(fn ($classGroup) => ($classGroup->batch?->batch_name ?? '').'-'.$classGroup->class_code)
+        $batches = Batch::all()
+            ->sortBy(fn ($batch) => (int) preg_replace('/\D/', '', $batch->batch_name), SORT_NUMERIC)
             ->values();
 
         $periods = Period::orderBy('start_date')->get(['id', 'period_name']);
 
-        return view('students.profile', compact('student', 'activeTab', 'grades', 'exportGrades', 'semesterGpa', 'classGroups', 'periods'));
+        return view('students.profile', compact('student', 'activeTab', 'grades', 'exportGrades', 'semesterGpa', 'batches', 'periods'));
     }
 
     public function update(Request $request, Student $student, AuditLogger $auditLogger)
@@ -208,7 +190,7 @@ class StudentController extends Controller
         $validated = $request->validate([
             'nim' => 'required|string|max:255|unique:students,nim,'.$student->id,
             'name' => 'required|string|max:255',
-            'class_id' => 'required|exists:class_groups,id',
+            'batch_id' => 'required|exists:batches,id',
             'status' => 'required|in:'.implode(',', Student::STATUSES),
             'status_reason' => 'nullable|string|max:1000',
             'gender' => 'nullable|in:Male,Female',
@@ -235,7 +217,7 @@ class StudentController extends Controller
         }
 
         DB::transaction(function () use ($student, $validated, $semesters, $auditLogger) {
-            $fields = ['nim', 'name', 'class_id', 'status', 'status_reason', 'gender', 'email', 'phone_number', 'date_of_birth', 'cumulative_gpa'];
+            $fields = ['nim', 'name', 'batch_id', 'status', 'status_reason', 'gender', 'email', 'phone_number', 'date_of_birth', 'cumulative_gpa'];
             $oldStudent = $auditLogger->snapshot($student, $fields);
             $oldSemesters = $student->semesterGpas()->get(['period_id', 'gpa'])->map(fn ($row) => ['period_id' => $row->period_id, 'gpa' => $row->gpa])->all();
             $student->update($validated);
@@ -288,14 +270,13 @@ class StudentController extends Controller
                         }
                     });
             } else {
-                $student->load('classGroup.batch');
+                $student->load('batch');
 
-                fputcsv($file, ['Student ID', 'Name', 'Batch', 'Class', 'Status', 'Reason', 'Cumulative GPA']);
+                fputcsv($file, ['Student ID', 'Name', 'Batch', 'Status', 'Reason', 'Cumulative GPA']);
                 fputcsv($file, [
                     $student->nim,
                     $student->name,
-                    $student->classGroup?->batch?->batch_name,
-                    $student->classGroup?->class_code,
+                    $student->batch?->batch_name,
                     $student->status,
                     $student->status_reason ?? '-',
                     $student->cumulative_gpa,
@@ -352,7 +333,7 @@ class StudentController extends Controller
         $photoPath = $student->photo_path;
 
         DB::transaction(function () use ($student, $auditLogger) {
-            $fields = ['nim', 'name', 'class_id', 'status', 'gender', 'email', 'phone_number', 'date_of_birth', 'cumulative_gpa'];
+            $fields = ['nim', 'name', 'batch_id', 'status', 'status_reason', 'gender', 'email', 'phone_number', 'date_of_birth', 'cumulative_gpa'];
             $snapshot = $auditLogger->snapshot($student, $fields);
             $auditLogger->record('DELETE', 'Student', $student->id, $snapshot, null);
             $student->delete();

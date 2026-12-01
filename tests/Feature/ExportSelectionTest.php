@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\Admin;
 use App\Models\AuditLog;
 use App\Models\Batch;
-use App\Models\ClassGroup;
 use App\Models\Course;
 use App\Models\CourseRecord;
 use App\Models\Lecturer;
@@ -27,7 +26,6 @@ class ExportSelectionTest extends TestCase
         ]);
 
         $batch = Batch::create(['batch_name' => 'PPTI 20']);
-        $classGroup = ClassGroup::create(['batch_id' => $batch->id, 'class_code' => 'PPTI 20A']);
         $period = Period::create([
             'period_name' => '2026 - Odd',
             'start_date' => '2026-09-01',
@@ -54,14 +52,14 @@ class ExportSelectionTest extends TestCase
         $student1 = Student::create([
             'nim' => '2700000001',
             'name' => 'Alice Student',
-            'class_id' => $classGroup->id,
+            'batch_id' => $batch->id,
             'status' => 'Active',
             'cumulative_gpa' => 3.85,
         ]);
         $student2 = Student::create([
             'nim' => '2700000002',
             'name' => 'Bob Student',
-            'class_id' => $classGroup->id,
+            'batch_id' => $batch->id,
             'status' => 'Active',
             'cumulative_gpa' => 3.40,
         ]);
@@ -70,14 +68,14 @@ class ExportSelectionTest extends TestCase
             'record_code' => 'CR-001',
             'course_id' => $course1->id,
             'period_id' => $period->id,
-            'class_id' => $classGroup->id,
+            'batch_id' => $batch->id,
             'lecturer_id' => $lecturer1->id,
         ]);
         $record2 = CourseRecord::create([
             'record_code' => 'CR-002',
             'course_id' => $course2->id,
             'period_id' => $period->id,
-            'class_id' => $classGroup->id,
+            'batch_id' => $batch->id,
             'lecturer_id' => $lecturer1->id,
         ]);
 

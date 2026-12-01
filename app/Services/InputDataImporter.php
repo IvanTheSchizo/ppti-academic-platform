@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\Batch;
-use App\Models\ClassGroup;
 use App\Models\Course;
 use App\Models\CourseRecord;
 use App\Models\Lecturer;
@@ -26,11 +25,10 @@ class InputDataImporter
 
     /** tab => column => required? */
     public const COLUMNS = [
-        'student' => ['nim' => true, 'name' => true, 'class_code' => true, 'batch' => true, 'status' => false, 'status_reason' => false, 'gender' => false, 'email' => false, 'phone_number' => false, 'date_of_birth' => false, 'cumulative_gpa' => false],
+        'student' => ['nim' => true, 'name' => true, 'batch' => true, 'status' => false, 'status_reason' => false, 'gender' => false, 'email' => false, 'phone_number' => false, 'date_of_birth' => false, 'cumulative_gpa' => false],
         'lecturer' => ['lecturer_code' => true, 'name' => true, 'batch' => false, 'job_start_date' => false, 'jja' => false, 'latest_education' => false, 'status' => false, 'status_reason' => false, 'gender' => false, 'email_binus_edu' => false, 'email_binus_ac_id' => false, 'phone_number' => false],
         'course' => ['course_code' => true, 'course_name' => true, 'sks' => true],
-        'class' => ['batch' => true, 'class_code' => true],
-        'course-record' => ['course_code' => true, 'period' => true, 'class_code' => true, 'lecturer_code' => true, 'ikadq' => false, 'students' => false],
+        'course-record' => ['course_code' => true, 'period' => true, 'batch' => true, 'lecturer_code' => true, 'ikadq' => false, 'students' => false],
         'grades' => ['record_code' => true, 'nim' => true, 'grade' => false],
     ];
 
@@ -39,8 +37,7 @@ class InputDataImporter
         'student' => ['nim'],
         'lecturer' => ['lecturer_code'],
         'course' => ['course_code'],
-        'class' => ['batch', 'class_code'],
-        'course-record' => ['course_code', 'period', 'class_code'],
+        'course-record' => ['course_code', 'period', 'batch'],
         'grades' => ['record_code', 'nim'],
     ];
 
@@ -140,7 +137,6 @@ class InputDataImporter
             'student' => $this->student($row),
             'lecturer' => $this->lecturer($row, $seen),
             'course' => $this->course($row),
-            'class' => $this->classGroup($row),
             'course-record' => $this->courseRecord($row),
             'grades' => $this->grade($row),
         };
@@ -154,7 +150,6 @@ class InputDataImporter
             'student' => $this->createStudent($data),
             'lecturer' => $this->createLecturer($data),
             'course' => $this->createCourse($data),
-            'class' => $this->createClassGroup($data),
             'course-record' => $this->createCourseRecord($data),
             'grades' => $this->createGrade($data),
         };
@@ -165,17 +160,19 @@ class InputDataImporter
         $errors = [];
         $notices = [];
         $existing = $row['nim'] !== '' ? Student::where('nim', $row['nim'])->first() : null;
-        $classId = $this->studentClassTarget($row['class_code'], $row['batch'], $errors, $notices);
         $dob = $this->date($row['date_of_birth'], $errors);
 
-        $dependencyValidator = Validator::make([
-            'batch' => $row['batch'],
-            'class_code' => $row['class_code'],
-        ], [
-            'batch' => 'required|string|max:255',
-            'class_code' => 'required|string|max:20',
-        ]);
-        $errors = array_merge($errors, $dependencyValidator->errors()->all());
+        $batch = null;
+        if ($row['batch'] === '') {
+            $errors[] = 'The batch field is required.';
+        } elseif (mb_strlen($row['batch']) > 255) {
+            $errors[] = 'Batch may not be greater than 255 characters.';
+        } else {
+            $batch = Batch::where('batch_name', $row['batch'])->first();
+            if (! $batch) {
+                $notices[] = "Batch \"{$row['batch']}\" will be created automatically.";
+            }
+        }
 
         $status = $row['status'] ?: ($existing?->status ?? 'Active');
         $rawReason = $this->nullable($row['status_reason'] ?? '');
@@ -213,13 +210,12 @@ class InputDataImporter
             $notices[] = "Existing student \"{$row['nim']}\" will be updated.";
         }
 
-        $data = $validator->validated() + ['class_id' => $classId, 'date_of_birth' => $dob];
+        $data = $validator->validated() + ['batch_id' => $batch?->id, 'date_of_birth' => $dob];
 
-        // If the class does not exist yet, keep its natural keys in the preview payload.
-        // They are resolved to actual records only when the user confirms the import.
-        if ($classId === null) {
+        // If the batch does not exist yet, keep its natural key in the preview payload.
+        // It is resolved to an actual record only when the user confirms the import.
+        if ($batch === null) {
             $data['_batch_name'] = $row['batch'];
-            $data['_class_code'] = $row['class_code'];
         }
 
         if ($notices !== []) {
@@ -351,100 +347,23 @@ class InputDataImporter
         return [$validator->fails() ? null : $validator->validated(), $validator->errors()->all()];
     }
 
-    private function classGroup(array $row): array
-    {
-        $validator = Validator::make([
-            'batch' => $row['batch'],
-            'class_code' => $row['class_code'],
-        ], [
-            'batch' => 'required|string|max:255',
-            'class_code' => 'required|string|max:20',
-        ]);
-
-        if ($validator->fails()) {
-            return [null, $validator->errors()->all()];
-        }
-
-        $batch = Batch::where('batch_name', $row['batch'])->first();
-
-        if ($batch) {
-            $exists = ClassGroup::where('batch_id', $batch->id)
-                ->where('class_code', $row['class_code'])
-                ->exists();
-
-            if ($exists) {
-                return [null, ['This class already exists in that batch.']];
-            }
-
-            return [[
-                'batch_id' => $batch->id,
-                'class_code' => $row['class_code'],
-            ], []];
-        }
-
-        return [[
-            '_batch_name' => $row['batch'],
-            'class_code' => $row['class_code'],
-            '_notices' => ["Batch \"{$row['batch']}\" will be created automatically."],
-        ], []];
-    }
-
-    /** Resolve an existing student class, or mark the requested batch/class for automatic creation. */
-    private function studentClassTarget(string $classCode, string $batchName, array &$errors, array &$notices): ?int
-    {
-        if ($classCode === '' || $batchName === '') {
-            $errors[] = 'Both batch and class_code are required for student CSV import.';
-
-            return null;
-        }
-
-        $batch = Batch::where('batch_name', $batchName)->first();
-
-        if (! $batch) {
-            $notices[] = "Batch \"{$batchName}\" will be created automatically.";
-            $notices[] = "Class \"{$classCode}\" will be created under batch \"{$batchName}\".";
-
-            return null;
-        }
-
-        $class = ClassGroup::where('batch_id', $batch->id)
-            ->where('class_code', $classCode)
-            ->first();
-
-        if ($class) {
-            return $class->id;
-        }
-
-        $notices[] = "Class \"{$classCode}\" will be created under batch \"{$batchName}\".";
-
-        return null;
-    }
-
     private function createStudent(array $data): void
     {
         DB::transaction(function () use ($data) {
             $audit = app(AuditLogger::class);
 
-            if (empty($data['class_id']) && ! empty($data['_batch_name']) && ! empty($data['_class_code'])) {
+            if (empty($data['batch_id']) && ! empty($data['_batch_name'])) {
                 $batch = Batch::firstOrCreate(['batch_name' => $data['_batch_name']]);
                 if ($batch->wasRecentlyCreated) {
                     $audit->record('CREATE', 'Batch', $batch->id, null, $audit->snapshot($batch, ['batch_name']));
                 }
 
-                $class = ClassGroup::firstOrCreate([
-                    'batch_id' => $batch->id,
-                    'class_code' => $data['_class_code'],
-                ]);
-                if ($class->wasRecentlyCreated) {
-                    $audit->record('CREATE', 'ClassGroup', $class->id, null, $audit->snapshot($class, ['batch_id', 'class_code']));
-                }
-
-                $data['class_id'] = $class->id;
+                $data['batch_id'] = $batch->id;
             }
 
-            unset($data['_batch_name'], $data['_class_code'], $data['_notices']);
+            unset($data['_batch_name'], $data['_notices']);
 
-            $fields = ['nim', 'name', 'class_id', 'status', 'status_reason', 'gender', 'email', 'phone_number', 'date_of_birth', 'cumulative_gpa'];
+            $fields = ['nim', 'name', 'batch_id', 'status', 'status_reason', 'gender', 'email', 'phone_number', 'date_of_birth', 'cumulative_gpa'];
             $existing = Student::where('nim', $data['nim'])->first();
 
             if ($existing) {
@@ -549,38 +468,12 @@ class InputDataImporter
         $audit->record('CREATE', 'Course', $course->id, null, $audit->snapshot($course, ['course_code', 'course_name', 'sks']));
     }
 
-    private function createClassGroup(array $data): void
-    {
-        DB::transaction(function () use ($data) {
-            $audit = app(AuditLogger::class);
-
-            if (empty($data['batch_id']) && ! empty($data['_batch_name'])) {
-                $batch = Batch::firstOrCreate(['batch_name' => $data['_batch_name']]);
-                if ($batch->wasRecentlyCreated) {
-                    $audit->record('CREATE', 'Batch', $batch->id, null, $audit->snapshot($batch, ['batch_name']));
-                }
-
-                $data['batch_id'] = $batch->id;
-            }
-
-            unset($data['_batch_name'], $data['_notices']);
-            $classGroup = ClassGroup::firstOrCreate([
-                'batch_id' => $data['batch_id'],
-                'class_code' => $data['class_code'],
-            ]);
-            if ($classGroup->wasRecentlyCreated) {
-                $audit->record('CREATE', 'ClassGroup', $classGroup->id, null, $audit->snapshot($classGroup, ['batch_id', 'class_code']));
-            }
-        });
-    }
-
     private function courseRecord(array $row): array
     {
         $errors = [];
         $notices = [];
         $course = Course::where('course_code', $row['course_code'])->first() ?? $errors[] = "Course \"{$row['course_code']}\" does not exist.";
         $lecturer = Lecturer::where('lecturer_code', $row['lecturer_code'])->first() ?? $errors[] = "Lecturer \"{$row['lecturer_code']}\" does not exist.";
-        $classId = $this->classId($row['class_code'], '', $errors);
 
         $period = null;
         if ($row['period'] === '') {
@@ -591,6 +484,18 @@ class InputDataImporter
             $period = Period::where('period_name', $row['period'])->first();
             if (! $period) {
                 $notices[] = "Period \"{$row['period']}\" will be created automatically.";
+            }
+        }
+
+        $batch = null;
+        if ($row['batch'] === '') {
+            $errors[] = 'The batch field is required.';
+        } elseif (mb_strlen($row['batch']) > 255) {
+            $errors[] = 'Batch may not be greater than 255 characters.';
+        } else {
+            $batch = Batch::where('batch_name', $row['batch'])->first();
+            if (! $batch) {
+                $notices[] = "Batch \"{$row['batch']}\" will be created automatically.";
             }
         }
 
@@ -605,8 +510,8 @@ class InputDataImporter
             $errors[] = 'IKADQ must be a number between 0 and 4.';
         }
 
-        if ($errors === [] && $period !== null && CourseRecord::where(['course_id' => $course->id, 'period_id' => $period->id, 'class_id' => $classId])->exists()) {
-            $errors[] = 'A course record for this course, period and class already exists.';
+        if ($errors === [] && $period !== null && $batch !== null && CourseRecord::where(['course_id' => $course->id, 'period_id' => $period->id, 'batch_id' => $batch->id])->exists()) {
+            $errors[] = 'A course record for this course, period and batch already exists.';
         }
 
         if ($errors !== []) {
@@ -616,7 +521,7 @@ class InputDataImporter
         $data = [
             'course_id' => $course->id,
             'period_id' => $period?->id,
-            'class_id' => $classId,
+            'batch_id' => $batch?->id,
             'lecturer_id' => $lecturer->id,
             'ikadq' => $row['ikadq'] === '' ? null : $row['ikadq'],
             'students' => array_values(array_unique($students)),
@@ -624,6 +529,10 @@ class InputDataImporter
 
         if ($period === null) {
             $data['_period_name'] = $row['period'];
+        }
+
+        if ($batch === null) {
+            $data['_batch_name'] = $row['batch'];
         }
 
         if ($notices !== []) {
@@ -661,10 +570,19 @@ class InputDataImporter
                 $data['period_id'] = $period->id;
             }
 
-            unset($data['_period_name'], $data['_notices']);
+            if (empty($data['batch_id']) && ! empty($data['_batch_name'])) {
+                $batch = Batch::firstOrCreate(['batch_name' => $data['_batch_name']]);
+                if ($batch->wasRecentlyCreated) {
+                    $audit->record('CREATE', 'Batch', $batch->id, null, $audit->snapshot($batch, ['batch_name']));
+                }
+
+                $data['batch_id'] = $batch->id;
+            }
+
+            unset($data['_period_name'], $data['_batch_name'], $data['_notices']);
 
             $record = CourseRecord::create([
-                'course_id' => $data['course_id'], 'period_id' => $data['period_id'], 'class_id' => $data['class_id'],
+                'course_id' => $data['course_id'], 'period_id' => $data['period_id'], 'batch_id' => $data['batch_id'],
                 'lecturer_id' => $data['lecturer_id'], 'record_code' => CourseRecord::nextCodeFor(Period::find($data['period_id'])),
             ]);
 
@@ -673,7 +591,7 @@ class InputDataImporter
             }
 
             $audit->record('CREATE', 'CourseRecord', $record->id, null, [
-                'course_record' => $audit->snapshot($record, ['record_code', 'course_id', 'period_id', 'class_id', 'lecturer_id']),
+                'course_record' => $audit->snapshot($record, ['record_code', 'course_id', 'period_id', 'batch_id', 'lecturer_id']),
                 'ikadq' => $data['ikadq'],
             ]);
 
@@ -696,31 +614,6 @@ class InputDataImporter
             $grade->save();
             $audit->record($wasExisting ? 'UPDATE' : 'CREATE', 'StudentGrade', $grade->id, $old, $audit->snapshot($grade, ['student_id', 'course_record_id', 'letter_grade', 'numeric_grade']));
         }
-    }
-
-    private function classId(string $classCode, string $batchName, array &$errors): ?int
-    {
-        $query = ClassGroup::where('class_code', $classCode);
-
-        if ($batchName !== '') {
-            $query->whereHas('batch', fn ($q) => $q->where('batch_name', $batchName));
-        }
-
-        $matches = $query->pluck('id');
-
-        if ($matches->isEmpty()) {
-            $errors[] = "Class \"{$classCode}\" does not exist.";
-
-            return null;
-        }
-
-        if ($matches->count() > 1) {
-            $errors[] = "Class \"{$classCode}\" exists in more than one batch; add a batch column.";
-
-            return null;
-        }
-
-        return $matches->first();
     }
 
     private function date(string $value, array &$errors, string $label = 'Date of birth', bool $allowFuture = false): ?string

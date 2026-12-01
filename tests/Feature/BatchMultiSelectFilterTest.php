@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Admin;
 use App\Models\Batch;
-use App\Models\ClassGroup;
 use App\Models\Lecturer;
 use App\Models\Student;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -27,28 +26,24 @@ class BatchMultiSelectFilterTest extends TestCase
         $batch19 = Batch::create(['batch_name' => 'PPTI19']);
         $batch20 = Batch::create(['batch_name' => 'PPTI20']);
 
-        $class18 = ClassGroup::create(['batch_id' => $batch18->id, 'class_code' => 'PPTI 18A']);
-        $class19 = ClassGroup::create(['batch_id' => $batch19->id, 'class_code' => 'PPTI 19A']);
-        $class20 = ClassGroup::create(['batch_id' => $batch20->id, 'class_code' => 'PPTI 20A']);
-
         Student::create([
             'nim' => '2800000001',
             'name' => 'Student Eighteen',
-            'class_id' => $class18->id,
+            'batch_id' => $batch18->id,
             'status' => 'Active',
             'cumulative_gpa' => 3.50,
         ]);
         Student::create([
             'nim' => '2800000002',
             'name' => 'Student Nineteen',
-            'class_id' => $class19->id,
+            'batch_id' => $batch19->id,
             'status' => 'Active',
             'cumulative_gpa' => 3.60,
         ]);
         Student::create([
             'nim' => '2800000003',
             'name' => 'Student Twenty',
-            'class_id' => $class20->id,
+            'batch_id' => $batch20->id,
             'status' => 'Active',
             'cumulative_gpa' => 3.70,
         ]);

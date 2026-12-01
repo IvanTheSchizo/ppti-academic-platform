@@ -5,8 +5,8 @@
         <div class="flex flex-wrap items-center justify-between gap-4">
             <x-form.search-input id="modal-search" placeholder="Search by name or NIM" class="w-full max-w-sm" />
             
-            <x-ui.button type="button" variant="secondary" class="text-sm" id="btn-add-all-class" data-target-class="{{ $record->classGroup?->class_code }}">
-                <x-ui.icon name="groups" /> Add all from class {{ $record->classGroup?->class_code ?? 'assigned' }}
+            <x-ui.button type="button" variant="secondary" class="text-sm" id="btn-add-all-batch" data-target-batch-id="{{ $record->batch_id }}">
+                <x-ui.icon name="groups" /> Add all from batch {{ $record->batch?->batch_name ?? 'assigned' }}
             </x-ui.button>
         </div>
         
@@ -20,19 +20,18 @@
                         <th class="px-3 py-3 font-normal">NIM</th>
                         <th class="px-3 py-3 font-normal">Name</th>
                         <th class="px-3 py-3 font-normal">Batch</th>
-                        <th class="px-3 py-3 font-normal">Class</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-border">
                     @foreach ($allStudents as $student)
                         @php
                             $isEnrolled = in_array($student->id, $enrolledStudentIds);
-                            $isDifferentClass = $record->class_id !== $student->class_id;
+                            $isDifferentBatch = $record->batch_id !== $student->batch_id;
                             $searchString = strtolower($student->nim . ' ' . $student->name);
                         @endphp
                         <tr class="student-row {{ $isEnrolled ? 'bg-page opacity-50' : 'hover:bg-surface-hover transition-colors' }}" 
                             data-search="{{ $searchString }}" 
-                            data-class="{{ $student->classGroup?->class_code }}">
+                            data-batch-id="{{ $student->batch_id }}">
                             
                             <td class="px-3 py-3 text-center">
                                 {{-- CHANGED: name="student_ids[]" to name="students[]" to match backend --}}
@@ -42,14 +41,13 @@
                             </td>
                             <td class="px-3 py-3 font-medium text-text">{{ $student->nim }}</td>
                             <td class="px-3 py-3">{{ $student->name }}</td>
-                            <td class="px-3 py-3">{{ $student->classGroup?->batch?->batch_name ?? '-' }}</td>
                             <td class="px-3 py-3">
                                 <div class="flex flex-col">
-                                    <span class="font-medium text-text">{{ $student->classGroup?->class_code ?? '-' }}</span>
+                                    <span class="font-medium text-text">{{ $student->batch?->batch_name ?? '-' }}</span>
                                     @if($isEnrolled)
                                         <span class="mt-0.5 text-xs font-medium text-success">Already added</span>
-                                    @elseif($isDifferentClass)
-                                        <span class="mt-0.5 text-xs text-muted">Different class</span>
+                                    @elseif($isDifferentBatch)
+                                        <span class="mt-0.5 text-xs text-muted">Different batch</span>
                                     @endif
                                 </div>
                             </td>
@@ -76,7 +74,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     const searchInput = document.getElementById('modal-search');
     const selectAllCb = document.getElementById('modal-select-all');
-    const addAllClassBtn = document.getElementById('btn-add-all-class');
+    const addAllBatchBtn = document.getElementById('btn-add-all-batch');
     const checkboxes = document.querySelectorAll('.student-cb:not([disabled])');
     const rows = document.querySelectorAll('.student-row');
     const countDisplay = document.getElementById('selected-count');
@@ -119,12 +117,12 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // 4. Add All From Class Button
-    if (addAllClassBtn) {
-        addAllClassBtn.addEventListener('click', () => {
-            const targetClass = addAllClassBtn.dataset.targetClass;
+    // 4. Add All From Batch Button
+    if (addAllBatchBtn) {
+        addAllBatchBtn.addEventListener('click', () => {
+            const targetBatchId = addAllBatchBtn.dataset.targetBatchId;
             rows.forEach(row => {
-                if (row.dataset.class === targetClass) {
+                if (row.dataset.batchId === targetBatchId) {
                     const cb = row.querySelector('.student-cb:not([disabled])');
                     if (cb) cb.checked = true;
                 }

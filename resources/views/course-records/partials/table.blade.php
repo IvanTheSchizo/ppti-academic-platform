@@ -2,7 +2,7 @@
     ['label' => 'Record Code', 'key' => 'record_code'],
     ['label' => 'Period', 'key' => 'period'],
     ['label' => 'Course ID', 'key' => 'course_id'],
-    ['label' => 'Class', 'key' => 'class'],
+    ['label' => 'Batch', 'key' => 'batch'],
     ['label' => 'Lecturer Code', 'key' => 'lecturer_code'],
     ['label' => 'Students', 'key' => 'students'],
 ]">
@@ -11,7 +11,7 @@
             <td>{{ $record->record_code }}</td>
             <td>{{ $record->period }}</td>
             <td>{{ $record->course_id }}</td>
-            <td>{{ $record->class }}</td>
+            <td>{{ $record->batch }}</td>
             <td>{{ $record->lecturer_code }}</td>
             <td>{{ $record->students_count }}</td>
         </tr>

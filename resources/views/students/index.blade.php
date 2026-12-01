@@ -24,15 +24,14 @@
         id="download-students-modal"
         title="Download Students"
         :action="route('students.export')"
-        :columns="['NIM', 'Name', 'Batch', 'Class', 'Status']"
-        search-placeholder="Search by name, NIM, or class"
+        :columns="['NIM', 'Name', 'Batch', 'Status']"
+        search-placeholder="Search by name, NIM, or batch"
         item-label="student"
     >
         @forelse ($exportStudents as $student)
             @php
-                $batchName = $student->classGroup?->batch?->batch_name ?? '-';
-                $classCode = $student->classGroup?->class_code ?? '-';
-                $searchString = strtolower($student->nim . ' ' . $student->name . ' ' . $batchName . ' ' . $classCode . ' ' . $student->status);
+                $batchName = $student->batch?->batch_name ?? '-';
+                $searchString = strtolower($student->nim . ' ' . $student->name . ' ' . $batchName . ' ' . $student->status);
             @endphp
             <tr data-download-row data-search="{{ $searchString }}" class="cursor-pointer transition-colors hover:bg-page">
                 <td class="px-3 py-3 text-center">
@@ -41,12 +40,11 @@
                 <td class="px-3 py-3 font-medium text-text">{{ $student->nim }}</td>
                 <td class="px-3 py-3">{{ $student->name }}</td>
                 <td class="px-3 py-3">{{ $batchName }}</td>
-                <td class="px-3 py-3 font-medium text-text">{{ $classCode }}</td>
                 <td class="px-3 py-3">{{ $student->status }}</td>
             </tr>
         @empty
             <tr>
-                <td colspan="6" class="p-6 text-center text-muted">No students found to download.</td>
+                <td colspan="5" class="p-6 text-center text-muted">No students found to download.</td>
             </tr>
         @endforelse
     </x-ui.download-modal>

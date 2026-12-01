@@ -169,7 +169,7 @@ class LecturerController extends Controller
                     'period' => $record->period?->period_name ?? '-',
                     'course_id' => $record->course?->course_code ?? '-',
                     'course_name' => $record->course?->course_name ?? '-',
-                    'class' => $record->classGroup?->class_code ?? '-',
+                    'batch' => $record->batch?->batch_name ?? '-',
                     'ikadq' => $record->lecturerPerformance?->ikadq ?? 0,
                     'students_count' => $record->student_grades_count,
                 ];
@@ -198,7 +198,7 @@ class LecturerController extends Controller
     private function coursesQuery(Lecturer $lecturer, ?string $search = null)
     {
         return CourseRecord::where('lecturer_id', $lecturer->id)
-            ->with(['course', 'period', 'classGroup.batch', 'lecturerPerformance'])
+            ->with(['course', 'period', 'batch', 'lecturerPerformance'])
             ->withCount('studentGrades')
             ->when(filled($search), fn ($query) => $query->where(function ($sub) use ($search) {
                 $sub->where('record_code', 'like', "%{$search}%")
@@ -342,7 +342,7 @@ class LecturerController extends Controller
             $file = fopen('php://output', 'w');
 
             if ($courses) {
-                fputcsv($file, ['Period', 'Course ID', 'Course Name', 'Class', 'IKADQ', 'Students']);
+                fputcsv($file, ['Period', 'Course ID', 'Course Name', 'Batch', 'IKADQ', 'Students']);
 
                 $this->coursesQuery($lecturer, $search)
                     ->when($ids !== [], fn ($q) => $q->whereIn('course_records.id', $ids))
@@ -352,7 +352,7 @@ class LecturerController extends Controller
                                 $record->period?->period_name ?? '-',
                                 $record->course?->course_code ?? '-',
                                 $record->course?->course_name ?? '-',
-                                $record->classGroup?->class_code ?? '-',
+                                $record->batch?->batch_name ?? '-',
                                 number_format((float) ($record->lecturerPerformance?->ikadq ?? 0), 2),
                                 $record->student_grades_count,
                             ]);

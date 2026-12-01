@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\Admin;
 use App\Models\AuditLog;
 use App\Models\Batch;
-use App\Models\ClassGroup;
 use App\Models\Course;
 use App\Models\CourseRecord;
 use App\Models\Lecturer;
@@ -19,7 +18,7 @@ class MultiSelectFiltersTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_student_list_supports_multi_select_status_and_class_filters(): void
+    public function test_student_list_supports_multi_select_status_and_batch_filters(): void
     {
         $admin = Admin::create([
             'username' => 'admin_students_ms',
@@ -27,36 +26,35 @@ class MultiSelectFiltersTest extends TestCase
         ]);
         $this->actingAs($admin);
 
-        $batch = Batch::create(['batch_name' => 'PPTI20']);
-        $classA = ClassGroup::create(['batch_id' => $batch->id, 'class_code' => 'PPTI 18A']);
-        $classB = ClassGroup::create(['batch_id' => $batch->id, 'class_code' => 'PPTI 19A']);
-        $classC = ClassGroup::create(['batch_id' => $batch->id, 'class_code' => 'PPTI 20A']);
+        $batchA = Batch::create(['batch_name' => 'PPTI 18']);
+        $batchB = Batch::create(['batch_name' => 'PPTI 19']);
+        $batchC = Batch::create(['batch_name' => 'PPTI 20']);
 
         Student::create([
             'nim' => '2900000001',
             'name' => 'Student Active A',
-            'class_id' => $classA->id,
+            'batch_id' => $batchA->id,
             'status' => 'Active',
             'cumulative_gpa' => 3.50,
         ]);
         Student::create([
             'nim' => '2900000002',
             'name' => 'Student Graduated B',
-            'class_id' => $classB->id,
+            'batch_id' => $batchB->id,
             'status' => 'Graduated',
             'cumulative_gpa' => 3.80,
         ]);
         Student::create([
             'nim' => '2900000003',
             'name' => 'Student Leave C',
-            'class_id' => $classC->id,
+            'batch_id' => $batchC->id,
             'status' => 'On Leave',
             'cumulative_gpa' => 3.10,
         ]);
         Student::create([
             'nim' => '2900000004',
             'name' => 'Student Active C',
-            'class_id' => $classC->id,
+            'batch_id' => $batchC->id,
             'status' => 'Active',
             'cumulative_gpa' => 3.65,
         ]);
@@ -76,18 +74,18 @@ class MultiSelectFiltersTest extends TestCase
         $statusResponse->assertDontSee('Student Leave C');
         $statusResponse->assertSee('aria-expanded="true"', false);
         $statusResponse->assertSee('name="status[]"', false);
-        $statusResponse->assertSee('name="class[]"', false);
+        $statusResponse->assertSee('name="batch[]"', false);
 
-        $classResponse = $this->get(route('students.index', ['class' => ['PPTI 18A', 'PPTI 20A']]));
-        $classResponse->assertOk();
-        $classResponse->assertSee('Student Active A');
-        $classResponse->assertSee('Student Leave C');
-        $classResponse->assertSee('Student Active C');
-        $classResponse->assertDontSee('Student Graduated B');
+        $batchResponse = $this->get(route('students.index', ['batch' => ['PPTI 18', 'PPTI 20']]));
+        $batchResponse->assertOk();
+        $batchResponse->assertSee('Student Active A');
+        $batchResponse->assertSee('Student Leave C');
+        $batchResponse->assertSee('Student Active C');
+        $batchResponse->assertDontSee('Student Graduated B');
 
         $combinedResponse = $this->get(route('students.index', [
             'status' => ['Active', 'Graduated'],
-            'class' => ['PPTI 18A', 'PPTI 20A'],
+            'batch' => ['PPTI 18', 'PPTI 20'],
         ]));
         $combinedResponse->assertOk();
         $combinedResponse->assertSee('Student Active A');
@@ -164,10 +162,9 @@ class MultiSelectFiltersTest extends TestCase
         ]);
         $this->actingAs($admin);
 
-        $batch = Batch::create(['batch_name' => 'PPTI20']);
-        $class1 = ClassGroup::create(['batch_id' => $batch->id, 'class_code' => 'LA01']);
-        $class2 = ClassGroup::create(['batch_id' => $batch->id, 'class_code' => 'LB01']);
-        $class3 = ClassGroup::create(['batch_id' => $batch->id, 'class_code' => 'LC01']);
+        $batch1 = Batch::create(['batch_name' => 'PPTI 18']);
+        $batch2 = Batch::create(['batch_name' => 'PPTI 19']);
+        $batch3 = Batch::create(['batch_name' => 'PPTI 20']);
 
         $period1 = Period::create(['period_name' => '2025 - Odd', 'start_date' => '2025-09-01', 'end_date' => '2026-01-31']);
         $period2 = Period::create(['period_name' => '2025 - Even', 'start_date' => '2026-02-01', 'end_date' => '2026-06-30']);
@@ -185,21 +182,21 @@ class MultiSelectFiltersTest extends TestCase
             'record_code' => 'CR-101',
             'course_id' => $course1->id,
             'period_id' => $period1->id,
-            'class_id' => $class1->id,
+            'batch_id' => $batch1->id,
             'lecturer_id' => $lecturer1->id,
         ]);
         CourseRecord::create([
             'record_code' => 'CR-102',
             'course_id' => $course2->id,
             'period_id' => $period2->id,
-            'class_id' => $class2->id,
+            'batch_id' => $batch2->id,
             'lecturer_id' => $lecturer2->id,
         ]);
         CourseRecord::create([
             'record_code' => 'CR-103',
             'course_id' => $course3->id,
             'period_id' => $period3->id,
-            'class_id' => $class3->id,
+            'batch_id' => $batch3->id,
             'lecturer_id' => $lecturer3->id,
         ]);
 
@@ -210,15 +207,15 @@ class MultiSelectFiltersTest extends TestCase
         $periodResponse->assertDontSee('CR-102');
         $periodResponse->assertSee('aria-expanded="true"', false);
         $periodResponse->assertSee('name="period[]"', false);
-        $periodResponse->assertSee('name="class[]"', false);
+        $periodResponse->assertSee('name="batch[]"', false);
         $periodResponse->assertSee('name="lecturer_code[]"', false);
         $periodResponse->assertSee('name="course[]"', false);
 
-        $classResponse = $this->get(route('course-records.index', ['class' => ['LA01', 'LB01']]));
-        $classResponse->assertOk();
-        $classResponse->assertSee('CR-101');
-        $classResponse->assertSee('CR-102');
-        $classResponse->assertDontSee('CR-103');
+        $batchResponse = $this->get(route('course-records.index', ['batch' => ['PPTI 18', 'PPTI 19']]));
+        $batchResponse->assertOk();
+        $batchResponse->assertSee('CR-101');
+        $batchResponse->assertSee('CR-102');
+        $batchResponse->assertDontSee('CR-103');
 
         $lecturerResponse = $this->get(route('course-records.index', ['lecturer_code' => ['D9102', 'D9103']]));
         $lecturerResponse->assertOk();

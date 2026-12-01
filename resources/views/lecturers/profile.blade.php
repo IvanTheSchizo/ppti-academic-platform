@@ -69,13 +69,13 @@
             title="Download Lecturer Courses"
             :action="route('lecturers.profile.export', $lecturer->id)"
             :params="['tab' => 'courses']"
-            :columns="['Period', 'Course ID', 'Course Name', 'Class', 'IKADQ']"
+            :columns="['Period', 'Course ID', 'Course Name', 'Batch', 'IKADQ']"
             search-placeholder="Search by course or period"
             item-label="course"
         >
             @forelse ($exportCourses as $course)
                 @php
-                    $searchString = strtolower($course->period . ' ' . $course->course_id . ' ' . $course->course_name . ' ' . $course->class);
+                    $searchString = strtolower($course->period . ' ' . $course->course_id . ' ' . $course->course_name . ' ' . $course->batch);
                 @endphp
                 <tr data-download-row data-search="{{ $searchString }}" class="cursor-pointer transition-colors hover:bg-page">
                     <td class="px-3 py-3 text-center">
@@ -84,7 +84,7 @@
                     <td class="px-3 py-3">{{ $course->period }}</td>
                     <td class="px-3 py-3 font-medium text-text">{{ $course->course_id }}</td>
                     <td class="px-3 py-3">{{ $course->course_name }}</td>
-                    <td class="px-3 py-3 font-medium text-text">{{ $course->class }}</td>
+                    <td class="px-3 py-3 font-medium text-text">{{ $course->batch }}</td>
                     <td class="px-3 py-3">{{ number_format($course->ikadq, 2) }}</td>
                 </tr>
             @empty

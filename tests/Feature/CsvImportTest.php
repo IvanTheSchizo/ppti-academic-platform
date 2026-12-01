@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Admin;
 use App\Models\Batch;
-use App\Models\ClassGroup;
 use App\Models\Course;
 use App\Models\CourseRecord;
 use App\Models\Lecturer;
@@ -32,9 +31,9 @@ class CsvImportTest extends TestCase
         $this->actingAs($admin);
 
         $csv = implode("\n", [
-            'nim,name,class_code,batch,status,gender,email,phone_number,date_of_birth,cumulative_gpa',
-            '2602610001,Wulan Anggraini,11-A,PPTI18,Active,Male,wulan.anggraini.1@example.com,+628124866262,2001-12-07,2.43',
-            '2602610069,Vania Permata,13-A,PPTI20,Graduated,Female,vania.permata.69@example.com,+628129048364,2005-06-19,',
+            'nim,name,batch,status,gender,email,phone_number,date_of_birth,cumulative_gpa',
+            '2602610001,Wulan Anggraini,PPTI18,Active,Male,wulan.anggraini.1@example.com,+628124866262,2001-12-07,2.43',
+            '2602610069,Vania Permata,PPTI20,Graduated,Female,vania.permata.69@example.com,+628129048364,2005-06-19,',
         ]);
 
         $file = UploadedFile::fake()->createWithContent('students.csv', $csv);
@@ -58,9 +57,9 @@ class CsvImportTest extends TestCase
 
         // Re-importing updates existing students (and preserves GPA when blank).
         $updateCsv = implode("\n", [
-            'nim,name,class_code,batch,status,gender,email,phone_number,date_of_birth,cumulative_gpa',
-            '2602610001,Wulan Anggraini,11-A,PPTI18,Active,Male,wulan.anggraini.1@example.com,+628124866262,2001-12-07,',
-            '2602610069,Vania Permata,13-A,PPTI20,Graduated,Female,vania.permata.69@example.com,+628129048364,2005-06-19,3.75',
+            'nim,name,batch,status,gender,email,phone_number,date_of_birth,cumulative_gpa',
+            '2602610001,Wulan Anggraini,PPTI18,Active,Male,wulan.anggraini.1@example.com,+628124866262,2001-12-07,',
+            '2602610069,Vania Permata,PPTI20,Graduated,Female,vania.permata.69@example.com,+628129048364,2005-06-19,3.75',
         ]);
 
         $updateFile = UploadedFile::fake()->createWithContent('students_update.csv', $updateCsv);
@@ -253,16 +252,15 @@ class CsvImportTest extends TestCase
         ]);
         $this->actingAs($admin);
 
-        $batch = Batch::create(['batch_name' => 'PPTI20']);
-        ClassGroup::create(['batch_id' => $batch->id, 'class_code' => 'LA01']);
+        Batch::create(['batch_name' => 'PPTI20']);
         Course::create(['course_code' => 'COMP8001', 'course_name' => 'Algorithms', 'sks' => '4']);
         Course::create(['course_code' => 'COMP8002', 'course_name' => 'Databases', 'sks' => '4']);
         Lecturer::create(['lecturer_code' => 'D9701', 'name' => 'Dr. Period', 'status' => 'Active']);
 
         $csv = implode("\n", [
-            'course_code,period,class_code,lecturer_code,ikadq,students',
-            'COMP8001,Semester 1 - 2026,LA01,D9701,3.80,',
-            'COMP8002,Semester 1 - 2026,LA01,D9701,3.90,',
+            'course_code,period,batch,lecturer_code,ikadq,students',
+            'COMP8001,Semester 1 - 2026,PPTI20,D9701,3.80,',
+            'COMP8002,Semester 1 - 2026,PPTI20,D9701,3.90,',
         ]);
 
         $file = UploadedFile::fake()->createWithContent('course_records.csv', $csv);

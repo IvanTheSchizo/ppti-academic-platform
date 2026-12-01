@@ -8,7 +8,7 @@
         ['label' => 'Period', 'sortable' => false],
         ['label' => 'Course ID', 'sortable' => false],
         ['label' => 'Course Name', 'sortable' => false],
-        ['label' => 'Class', 'sortable' => false],
+        ['label' => 'Batch', 'sortable' => false],
         ['label' => 'IKADQ', 'sortable' => false],
         ['label' => 'Students', 'sortable' => false],
     ]">
@@ -17,7 +17,7 @@
                 <td>{{ $course->period }}</td>
                 <td>{{ $course->course_id }}</td>
                 <td>{{ $course->course_name }}</td>
-                <td>{{ $course->class }}</td>
+                <td>{{ $course->batch }}</td>
                 <td>{{ number_format($course->ikadq, 2) }}</td>
                 <td>{{ $course->students_count }}</td>
             </tr>

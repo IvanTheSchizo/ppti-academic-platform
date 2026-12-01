@@ -4,7 +4,7 @@
             <option value="">Select Course</option>
             @foreach ($records as $record)
                 <option value="{{ $record->id }}" @selected((string) old('course_record_id') === (string) $record->id)>
-                    {{ $record->course?->course_code }} — {{ $record->course?->course_name }} ({{ $record->period?->period_name }}, {{ $record->classGroup?->class_code }})
+                    {{ $record->course?->course_code }} — {{ $record->course?->course_name }} ({{ $record->period?->period_name }}, {{ $record->batch?->batch_name }})
                 </option>
             @endforeach
         </x-form.select>

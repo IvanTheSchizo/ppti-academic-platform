@@ -16,6 +16,7 @@ class Student extends Model
     protected $fillable = [
         'nim',
         'name',
+        'batch_id',
         'class_id',
         'status',
         'status_reason',
@@ -51,14 +52,7 @@ class Student extends Model
 
     public function batch()
     {
-        return $this->hasOneThrough(
-            Batch::class,
-            ClassGroup::class,
-            'id',
-            'id',
-            'class_id',
-            'batch_id'
-        );
+        return $this->belongsTo(Batch::class);
     }
 
     public function grades()

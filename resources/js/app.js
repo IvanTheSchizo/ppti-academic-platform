@@ -225,45 +225,6 @@ document.addEventListener('input', (event) => {
     }
 });
 
-document.addEventListener('change', (event) => {
-    if (event.target.matches('[data-class-select]')) {
-        const output = event.target.closest('form').querySelector('[data-batch-output]');
-
-        if (output) {
-            output.value = event.target.selectedOptions[0]?.dataset.batch ?? '';
-        }
-    }
-});
-
-// Input Data > Student: picking a batch limits the class dropdown to that batch's classes.
-const filterClassesByBatch = (form) => {
-    const batch = form.querySelector('[data-batch-select]')?.value;
-    const classSelect = form.querySelector('[data-filtered-by-batch]');
-
-    if (!classSelect) {
-        return;
-    }
-
-    [...classSelect.options].forEach((option) => {
-        const hide = Boolean(batch) && Boolean(option.dataset.batchId) && option.dataset.batchId !== batch;
-
-        option.hidden = hide;
-        option.disabled = hide;
-    });
-
-    if (classSelect.selectedOptions[0]?.disabled) {
-        classSelect.value = '';
-    }
-};
-
-document.querySelectorAll('[data-batch-select]').forEach((select) => filterClassesByBatch(select.closest('form')));
-
-document.addEventListener('change', (event) => {
-    if (event.target.matches('[data-batch-select]')) {
-        filterClassesByBatch(event.target.closest('form'));
-    }
-});
-
 // Input Data > Course Record / Grades: search students, add them to a list, and remove them again.
 const initStudentPicker = (root) => {
     const body = root.querySelector('[data-picker-body]');
@@ -300,7 +261,7 @@ const initStudentPicker = (root) => {
         cbTd.innerHTML = `<input type="checkbox" ${inputName} value="${student.id}" checked data-picker-checkbox class="size-4 shrink-0 cursor-pointer rounded border-border text-primary accent-navy focus:ring-primary">`;
         tr.append(cbTd);
 
-        [student.nim, student.name, student.batch, student.class].forEach((text) => tr.append(cell(text)));
+        [student.nim, student.name, student.batch].forEach((text) => tr.append(cell(text)));
 
         if (withGrade) {
             const select = document.createElement('select');
@@ -356,7 +317,7 @@ const initStudentPicker = (root) => {
 
             button.type = 'button';
             button.className = 'block w-full px-3 py-2 text-left transition-colors hover:bg-page focus-visible:bg-page focus-visible:outline-none';
-            button.textContent = `${student.nim} — ${student.name} (${student.batch}, ${student.class})`;
+            button.textContent = `${student.nim} — ${student.name} (${student.batch})`;
             button.addEventListener('click', () => {
                 addRow(student);
                 search.value = '';
@@ -409,14 +370,14 @@ const initStudentPicker = (root) => {
             refreshEmpty();
         }
 
-        if (event.target.closest('[data-picker-add-class]')) {
-            const classId = document.querySelector(root.dataset.classSelect)?.value;
+        if (event.target.closest('[data-picker-add-batch]')) {
+            const batchId = document.querySelector(root.dataset.batchSelect)?.value;
 
-            if (!classId) {
+            if (!batchId) {
                 return;
             }
 
-            const response = await fetch(`${root.dataset.searchUrl}?class_id=${encodeURIComponent(classId)}`, { headers: jsonHeaders });
+            const response = await fetch(`${root.dataset.searchUrl}?batch_id=${encodeURIComponent(batchId)}`, { headers: jsonHeaders });
 
             if (response.ok) {
                 (await response.json()).forEach(addRow);
@@ -683,7 +644,7 @@ document.querySelectorAll('[data-record-add]').forEach((root) => {
 
             button.type = 'button';
             button.className = 'block w-full px-3 py-2 text-left transition-colors hover:bg-page focus-visible:bg-page focus-visible:outline-none';
-            button.textContent = `${student.nim} — ${student.name} (${student.batch}, ${student.class})`;
+            button.textContent = `${student.nim} — ${student.name} (${student.batch})`;
             button.addEventListener('click', () => add(student));
             li.append(button);
             results.append(li);

@@ -5,12 +5,12 @@
     ));
 
     $selectedPeriods = $normalizeFilter('period');
-    $selectedClasses = $normalizeFilter('class');
+    $selectedBatches = $normalizeFilter('batch');
     $selectedLecturers = $normalizeFilter('lecturer_code');
     $selectedCourses = $normalizeFilter('course');
 
     $periodSelectOptions = $periodOptions->map(fn ($option) => ['value' => $option, 'label' => $option])->all();
-    $classSelectOptions = $classOptions->map(fn ($option) => ['value' => $option, 'label' => $option])->all();
+    $batchSelectOptions = $batchOptions->map(fn ($option) => ['value' => $option, 'label' => $option])->all();
     $lecturerSelectOptions = $lecturerOptions->map(fn ($option) => ['value' => $option, 'label' => $option])->all();
     $courseSelectOptions = $courseOptions->map(fn ($option) => [
         'value' => $option->course_code,
@@ -19,7 +19,7 @@
     ])->all();
 
     $filtersOpen = $selectedPeriods !== []
-        || $selectedClasses !== []
+        || $selectedBatches !== []
         || $selectedLecturers !== []
         || $selectedCourses !== [];
 @endphp
@@ -55,14 +55,14 @@
         </div>
 
         <div>
-            <x-form.label>Class</x-form.label>
+            <x-form.label>Batch</x-form.label>
             <x-form.multi-select
-                name="class[]"
-                :options="$classSelectOptions"
-                :selected="$selectedClasses"
+                name="batch[]"
+                :options="$batchSelectOptions"
+                :selected="$selectedBatches"
                 placeholder="All"
-                search-placeholder="Search classes..."
-                empty-message="No classes available."
+                search-placeholder="Search batches..."
+                empty-message="No batches available."
             />
         </div>
 

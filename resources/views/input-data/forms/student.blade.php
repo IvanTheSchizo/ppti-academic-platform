@@ -11,20 +11,11 @@
         <x-form.text-input name="name" :value="old('name')" placeholder="e.g. Ayu Wijaya" maxlength="255" autocomplete="off" />
     </x-form.field>
 
-    <x-form.field name="batch_id" label="Batch">
-        <x-form.select name="batch_id" data-batch-select>
+    <x-form.field name="batch_id" label="Batch" :required="true">
+        <x-form.select name="batch_id">
             <option value="">Select Batch</option>
             @foreach ($batches as $batch)
                 <option value="{{ $batch->id }}" @selected((string) old('batch_id') === (string) $batch->id)>{{ $batch->batch_name }}</option>
-            @endforeach
-        </x-form.select>
-    </x-form.field>
-
-    <x-form.field name="class_id" label="Class" :required="true">
-        <x-form.select name="class_id" data-class-select data-filtered-by-batch>
-            <option value="">Select Class</option>
-            @foreach ($classGroups as $classGroup)
-                <option value="{{ $classGroup->id }}" data-batch-id="{{ $classGroup->batch_id }}" @selected((string) old('class_id') === (string) $classGroup->id)>{{ $classGroup->class_code }}</option>
             @endforeach
         </x-form.select>
     </x-form.field>

@@ -17,7 +17,6 @@
                         <th class="px-3 py-3 font-normal">NIM</th>
                         <th class="px-3 py-3 font-normal">Name</th>
                         <th class="px-3 py-3 font-normal">Batch</th>
-                        <th class="px-3 py-3 font-normal">Class</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-border">
@@ -31,13 +30,12 @@
                                 </td>
                                 <td class="px-3 py-3 font-medium text-text">{{ $student->nim }}</td>
                                 <td class="px-3 py-3">{{ $student->name }}</td>
-                                <td class="px-3 py-3">{{ $student->classGroup?->batch?->batch_name ?? '-' }}</td>
-                                <td class="px-3 py-3 font-medium text-text">{{ $student->classGroup?->class_code ?? '-' }}</td>
+                                <td class="px-3 py-3">{{ $student->batch?->batch_name ?? '-' }}</td>
                             </tr>
                         @endif
                     @empty
                         <tr>
-                            <td colspan="5" class="p-6 text-center text-muted">No students enrolled yet.</td>
+                            <td colspan="4" class="p-6 text-center text-muted">No students enrolled yet.</td>
                         </tr>
                     @endforelse
                 </tbody>

@@ -2,8 +2,7 @@
     <x-ui.card title="Academic Info" icon="school">
         <x-ui.detail-list>
             <x-ui.detail label="Student ID">{{ $student->nim }}</x-ui.detail>
-            <x-ui.detail label="Batch">{{ $student->classGroup?->batch?->batch_name ?? '-' }}</x-ui.detail>
-            <x-ui.detail label="Class">{{ $student->classGroup?->class_code ?? '-' }}</x-ui.detail>
+            <x-ui.detail label="Batch">{{ $student->batch?->batch_name ?? '-' }}</x-ui.detail>
             <x-ui.detail label="Cumulative GPA">{{ number_format((float) $student->cumulative_gpa, 2) }}</x-ui.detail>
             <x-ui.detail label="Academic Status">{{ $student->status }}</x-ui.detail>
             @if (in_array($student->status, \App\Models\Student::REASON_STATUSES, true) || filled($student->status_reason))

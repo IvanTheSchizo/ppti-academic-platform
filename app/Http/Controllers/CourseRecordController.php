@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\ClassGroup;
+use App\Models\Batch;
 use App\Models\Course;
 use App\Models\CourseRecord;
 use App\Models\Lecturer;
@@ -29,7 +29,7 @@ class CourseRecordController extends Controller
                 'record_code' => $record->record_code,
                 'period' => $record->period?->period_name ?? '-',
                 'course_id' => $record->course?->course_code ?? '-',
-                'class' => $record->classGroup?->class_code ?? '-',
+                'batch' => $record->batch?->batch_name ?? '-',
                 'lecturer_code' => $record->lecturer?->lecturer_code ?? '-',
                 'students_count' => $record->student_grades_count,
             ];
@@ -48,7 +48,10 @@ class CourseRecordController extends Controller
 
         // Dynamic Filter Options directly from DB
         $periodOptions = Period::pluck('period_name')->unique()->sort()->values();
-        $classOptions = ClassGroup::pluck('class_code')->unique()->sort()->values();
+        $batchOptions = Batch::all()
+            ->sortBy(fn ($batch) => (int) preg_replace('/\D/', '', $batch->batch_name), SORT_NUMERIC)
+            ->pluck('batch_name')
+            ->values();
         $lecturerOptions = Lecturer::pluck('lecturer_code')->unique()->sort()->values();
         $courseOptions = Course::orderBy('course_code')->get(['course_code', 'course_name']);
 
@@ -56,7 +59,7 @@ class CourseRecordController extends Controller
             'courseRecords',
             'exportCourseRecords',
             'periodOptions',
-            'classOptions',
+            'batchOptions',
             'lecturerOptions',
             'courseOptions'
         ));
@@ -71,10 +74,10 @@ class CourseRecordController extends Controller
                 'course',
                 'lecturer',
                 'period',
-                'classGroup',
+                'batch',
             ]);
 
-        // 1. Search Query (Record Code, Course, Lecturer, or Class)
+        // 1. Search Query (Record Code, Course, Lecturer, or Batch)
         if ($request->filled('q')) {
             $q = $request->input('q');
             $query->where(function ($sub) use ($q) {
@@ -87,8 +90,8 @@ class CourseRecordController extends Controller
                         $lq->where('lecturer_code', 'like', "%{$q}%")
                             ->orWhere('name', 'like', "%{$q}%");
                     })
-                    ->orWhereHas('classGroup', function ($cgq) use ($q) {
-                        $cgq->where('class_code', 'like', "%{$q}%");
+                    ->orWhereHas('batch', function ($bq) use ($q) {
+                        $bq->where('batch_name', 'like', "%{$q}%");
                     });
             });
         }
@@ -99,11 +102,11 @@ class CourseRecordController extends Controller
             $query->whereHas('period', fn ($pq) => $pq->whereIn('period_name', $selectedPeriods));
         }
 
-        // 3. Class Group Filter
-        $selectedClasses = $this->multiFilterValues($request, 'class');
-        if ($selectedClasses !== []) {
-            $query->whereHas('classGroup', function ($cgq) use ($selectedClasses) {
-                $cgq->whereIn('class_code', $selectedClasses);
+        // 3. Batch Filter
+        $selectedBatches = $this->multiFilterValues($request, 'batch');
+        if ($selectedBatches !== []) {
+            $query->whereHas('batch', function ($bq) use ($selectedBatches) {
+                $bq->whereIn('batch_name', $selectedBatches);
             });
         }
 
@@ -131,9 +134,9 @@ class CourseRecordController extends Controller
         } elseif ($sort === 'course_id') {
             $query->join('courses', 'course_records.course_id', '=', 'courses.id')
                 ->orderBy('courses.course_code', $direction);
-        } elseif ($sort === 'class') {
-            $query->join('class_groups', 'course_records.class_id', '=', 'class_groups.id')
-                ->orderBy('class_groups.class_code', $direction);
+        } elseif ($sort === 'batch') {
+            $query->leftJoin('batches', 'course_records.batch_id', '=', 'batches.id')
+                ->orderBy('batches.batch_name', $direction);
         } elseif ($sort === 'lecturer_code') {
             $query->join('lecturers', 'course_records.lecturer_id', '=', 'lecturers.id')
                 ->orderBy('lecturers.lecturer_code', $direction);
@@ -151,7 +154,7 @@ class CourseRecordController extends Controller
      */
     public function show(Request $request, CourseRecord $courseRecord)
     {
-        $courseRecord->load(['course', 'lecturer', 'period', 'classGroup', 'lecturerPerformance']);
+        $courseRecord->load(['course', 'lecturer', 'period', 'batch', 'lecturerPerformance']);
 
         if ($request->wantsJson()) {
             return response()->json($courseRecord);
@@ -162,7 +165,7 @@ class CourseRecordController extends Controller
             ->withQueryString();
 
         // Fetch all students and currently enrolled IDs for the popup modal
-        $allStudents = Student::with('classGroup.batch')->orderBy('nim')->get();
+        $allStudents = Student::with('batch')->orderBy('nim')->get();
         $enrolledStudentIds = $courseRecord->studentGrades()->pluck('student_id')->toArray();
 
         return view('course-records.show', [
@@ -172,22 +175,22 @@ class CourseRecordController extends Controller
             'enrolledStudentIds' => $enrolledStudentIds,
             'courses' => Course::orderBy('course_code')->get(['id', 'course_code', 'course_name']),
             'periods' => Period::orderBy('start_date')->get(['id', 'period_name']),
-            'classGroups' => ClassGroup::orderBy('class_code')->get(['id', 'class_code']),
+            'batches' => Batch::all()->sortBy(fn ($batch) => (int) preg_replace('/\D/', '', $batch->batch_name), SORT_NUMERIC)->values(),
             'lecturers' => Lecturer::orderBy('name')->get(['id', 'name']),
         ]);
     }
 
     /**
-     * Update a course record's course, period, class, lecturer and IKADQ.
+     * Update a course record's course, period, batch, lecturer and IKADQ.
      */
     public function update(Request $request, CourseRecord $courseRecord, AuditLogger $auditLogger)
     {
         $validated = $request->validate([
             'course_id' => 'required|exists:courses,id',
             'period_id' => 'required|exists:periods,id',
-            'class_id' => [
-                'required', 'exists:class_groups,id',
-                Rule::unique('course_records', 'class_id')
+            'batch_id' => [
+                'required', 'exists:batches,id',
+                Rule::unique('course_records', 'batch_id')
                     ->where('course_id', $request->input('course_id'))
                     ->where('period_id', $request->input('period_id'))
                     ->ignore($courseRecord->id),
@@ -195,15 +198,15 @@ class CourseRecordController extends Controller
             'lecturer_id' => 'required|exists:lecturers,id',
             'ikadq' => 'nullable|numeric|between:0,4',
         ], [
-            'class_id.unique' => 'A course record for this course, period and class already exists.',
+            'batch_id.unique' => 'A course record for this course, period and batch already exists.',
         ]);
 
         DB::transaction(function () use ($courseRecord, $validated, $auditLogger) {
-            $fields = ['record_code', 'course_id', 'period_id', 'class_id', 'lecturer_id'];
+            $fields = ['record_code', 'course_id', 'period_id', 'batch_id', 'lecturer_id'];
             $oldRecord = $auditLogger->snapshot($courseRecord, $fields);
             $oldIkadq = $courseRecord->lecturerPerformance?->ikadq;
 
-            $courseRecord->update(collect($validated)->only(['course_id', 'period_id', 'class_id', 'lecturer_id'])->all());
+            $courseRecord->update(collect($validated)->only(['course_id', 'period_id', 'batch_id', 'lecturer_id'])->all());
 
             $newIkadq = filled($validated['ikadq'] ?? null) ? $validated['ikadq'] : null;
 
@@ -321,25 +324,25 @@ class CourseRecordController extends Controller
      */
     public function exportRecord(Request $request, CourseRecord $courseRecord)
     {
-        $courseRecord->load(['course', 'lecturer', 'period', 'classGroup', 'lecturerPerformance']);
+        $courseRecord->load(['course', 'lecturer', 'period', 'batch', 'lecturerPerformance']);
         $ids = array_values(array_filter((array) $request->input('ids', [])));
         $search = $request->input('q');
 
         $callback = function () use ($courseRecord, $ids, $search) {
             $handle = fopen('php://output', 'w');
 
-            fputcsv($handle, ['Record Code', 'Course Code', 'Course Name', 'Period', 'Class', 'Lecturer', 'IKADQ']);
+            fputcsv($handle, ['Record Code', 'Course Code', 'Course Name', 'Period', 'Batch', 'Lecturer', 'IKADQ']);
             fputcsv($handle, [
                 $courseRecord->record_code,
                 $courseRecord->course?->course_code,
                 $courseRecord->course?->course_name,
                 $courseRecord->period?->period_name,
-                $courseRecord->classGroup?->class_code,
+                $courseRecord->batch?->batch_name,
                 $courseRecord->lecturer?->name,
                 $courseRecord->lecturerPerformance?->ikadq,
             ]);
             fputcsv($handle, []);
-            fputcsv($handle, ['NIM', 'Name', 'Batch', 'Class']);
+            fputcsv($handle, ['NIM', 'Name', 'Batch']);
 
             $this->studentsQuery($courseRecord, $search)
                 ->when($ids !== [], fn ($q) => $q->whereIn('students.id', $ids))
@@ -348,8 +351,7 @@ class CourseRecordController extends Controller
                         fputcsv($handle, [
                             $student->nim,
                             $student->name,
-                            $student->classGroup?->batch?->batch_name,
-                            $student->classGroup?->class_code,
+                            $student->batch?->batch_name,
                         ]);
                     }
                 });
@@ -366,7 +368,7 @@ class CourseRecordController extends Controller
     private function studentsQuery(CourseRecord $courseRecord, ?string $search = null)
     {
         return Student::query()
-            ->with('classGroup.batch')
+            ->with('batch')
             ->whereIn('id', $courseRecord->studentGrades()->select('student_id'))
             ->when($search, fn ($query, $q) => $query->where(function ($sub) use ($q) {
                 $sub->where('name', 'like', "%{$q}%")->orWhere('nim', 'like', "%{$q}%");
@@ -398,7 +400,7 @@ class CourseRecordController extends Controller
                 'Period',
                 'Course Code',
                 'Course Name',
-                'Class',
+                'Batch',
                 'Lecturer Code',
                 'Lecturer Name',
             ]);
@@ -410,7 +412,7 @@ class CourseRecordController extends Controller
                         $record->period?->period_name ?? '-',
                         $record->course?->course_code ?? '-',
                         $record->course?->course_name ?? '-',
-                        $record->classGroup?->class_code ?? '-',
+                        $record->batch?->batch_name ?? '-',
                         $record->lecturer?->lecturer_code ?? '-',
                         $record->lecturer?->name ?? '-',
                     ]);

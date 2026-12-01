@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Admin;
 use App\Models\Batch;
-use App\Models\ClassGroup;
 use App\Models\Lecturer;
 use App\Models\Student;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -31,12 +30,11 @@ class ProfilePhotoTest extends TestCase
         ]);
 
         $batch = Batch::create(['batch_name' => 'PPTI 24']);
-        $classGroup = ClassGroup::create(['batch_id' => $batch->id, 'class_code' => 'PPTI 24A']);
 
         $student = Student::create([
             'nim' => '2700000401',
             'name' => 'Photo Student',
-            'class_id' => $classGroup->id,
+            'batch_id' => $batch->id,
             'status' => 'Active',
             'cumulative_gpa' => 3.50,
         ]);

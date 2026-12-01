@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\Admin;
 use App\Models\AuditLog;
 use App\Models\Batch;
-use App\Models\ClassGroup;
 use App\Models\Course;
 use App\Models\CourseRecord;
 use App\Models\Lecturer;
@@ -49,17 +48,6 @@ class AuditLoggingTest extends TestCase
             'target_id' => $period->id,
         ]);
 
-        $this->post(route('input-data.store', 'class'), [
-            'batch_id' => $batch->id,
-            'class_code' => 'PPTI 21A',
-        ])->assertRedirect();
-        $classGroup = ClassGroup::where('class_code', 'PPTI 21A')->firstOrFail();
-        $this->assertDatabaseHas('audit_logs', [
-            'action_type' => 'CREATE',
-            'target_entity' => 'ClassGroup',
-            'target_id' => $classGroup->id,
-        ]);
-
         $this->post(route('input-data.store', 'course'), [
             'course_code' => 'COMP6100',
             'course_name' => 'Software Engineering',
@@ -87,7 +75,7 @@ class AuditLoggingTest extends TestCase
         $this->post(route('input-data.store', 'student'), [
             'nim' => '2700000101',
             'name' => 'Student One',
-            'class_id' => $classGroup->id,
+            'batch_id' => $batch->id,
             'status' => 'Active',
         ])->assertRedirect();
         $student = Student::where('nim', '2700000101')->firstOrFail();
@@ -100,7 +88,7 @@ class AuditLoggingTest extends TestCase
         $this->post(route('input-data.store', 'course-record'), [
             'course_id' => $course->id,
             'period_id' => $period->id,
-            'class_id' => $classGroup->id,
+            'batch_id' => $batch->id,
             'lecturer_id' => $lecturer->id,
             'ikadq' => '3.75',
             'students' => [$student->id],
@@ -135,25 +123,24 @@ class AuditLoggingTest extends TestCase
         $this->actingAs($admin);
 
         $batch = Batch::create(['batch_name' => 'PPTI 22']);
-        $classGroup = ClassGroup::create(['batch_id' => $batch->id, 'class_code' => 'PPTI 22A']);
         $period = Period::create(['period_name' => '2026 - Even', 'start_date' => '2026-02-01']);
         $course = Course::create(['course_code' => 'COMP6200', 'course_name' => 'Algorithms', 'sks' => '4']);
         $lecturer1 = Lecturer::create(['lecturer_code' => 'D1001', 'name' => 'Dr. One', 'status' => 'Active']);
         $lecturer2 = Lecturer::create(['lecturer_code' => 'D1002', 'name' => 'Dr. Two', 'status' => 'Active']);
-        $student1 = Student::create(['nim' => '2700000201', 'name' => 'S1', 'class_id' => $classGroup->id, 'status' => 'Active', 'cumulative_gpa' => 0]);
-        $student2 = Student::create(['nim' => '2700000202', 'name' => 'S2', 'class_id' => $classGroup->id, 'status' => 'Active', 'cumulative_gpa' => 0]);
+        $student1 = Student::create(['nim' => '2700000201', 'name' => 'S1', 'batch_id' => $batch->id, 'status' => 'Active', 'cumulative_gpa' => 0]);
+        $student2 = Student::create(['nim' => '2700000202', 'name' => 'S2', 'batch_id' => $batch->id, 'status' => 'Active', 'cumulative_gpa' => 0]);
         $record = CourseRecord::create([
             'record_code' => 'CR-2026-1',
             'course_id' => $course->id,
             'period_id' => $period->id,
-            'class_id' => $classGroup->id,
+            'batch_id' => $batch->id,
             'lecturer_id' => $lecturer1->id,
         ]);
 
         $this->put(route('course-records.update', $record->id), [
             'course_id' => $course->id,
             'period_id' => $period->id,
-            'class_id' => $classGroup->id,
+            'batch_id' => $batch->id,
             'lecturer_id' => $lecturer2->id,
             'ikadq' => '3.50',
         ])->assertRedirect();
@@ -199,22 +186,30 @@ class AuditLoggingTest extends TestCase
             'course_name' => 'Imported Course',
             'sks' => '2',
         ]);
-        $importer->create('class', [
+        $importer->create('student', [
+            'nim' => '2700000301',
+            'name' => 'Imported Student',
             '_batch_name' => 'PPTI 23',
-            'class_code' => 'PPTI 23A',
+            'batch_id' => null,
+            'status' => 'Active',
+            'status_reason' => null,
+            'gender' => null,
+            'email' => null,
+            'phone_number' => null,
+            'date_of_birth' => null,
+            'cumulative_gpa' => null,
         ]);
 
         $batch = Batch::where('batch_name', 'PPTI 23')->firstOrFail();
-        $classGroup = ClassGroup::where('class_code', 'PPTI 23A')->firstOrFail();
         $lecturer = Lecturer::where('lecturer_code', 'D3001')->firstOrFail();
         $course = Course::where('course_code', 'COMP6300')->firstOrFail();
         $period = Period::create(['period_name' => '2027 - Odd', 'start_date' => '2027-09-01']);
-        $student = Student::create(['nim' => '2700000301', 'name' => 'Imported Student', 'class_id' => $classGroup->id, 'status' => 'Active', 'cumulative_gpa' => 0]);
+        $student = Student::where('nim', '2700000301')->firstOrFail();
 
         $importer->create('course-record', [
             'course_id' => $course->id,
             'period_id' => $period->id,
-            'class_id' => $classGroup->id,
+            'batch_id' => $batch->id,
             'lecturer_id' => $lecturer->id,
             'ikadq' => '3.90',
             'students' => [$student->id],
@@ -223,7 +218,7 @@ class AuditLoggingTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action_type' => 'CREATE', 'target_entity' => 'Lecturer', 'target_id' => $lecturer->id]);
         $this->assertDatabaseHas('audit_logs', ['action_type' => 'CREATE', 'target_entity' => 'Course', 'target_id' => $course->id]);
         $this->assertDatabaseHas('audit_logs', ['action_type' => 'CREATE', 'target_entity' => 'Batch', 'target_id' => $batch->id]);
-        $this->assertDatabaseHas('audit_logs', ['action_type' => 'CREATE', 'target_entity' => 'ClassGroup', 'target_id' => $classGroup->id]);
+        $this->assertDatabaseHas('audit_logs', ['action_type' => 'CREATE', 'target_entity' => 'Student', 'target_id' => $student->id]);
         $this->assertDatabaseHas('audit_logs', ['action_type' => 'CREATE', 'target_entity' => 'CourseRecord']);
         $this->assertDatabaseHas('audit_logs', ['action_type' => 'CREATE', 'target_entity' => 'StudentGrade']);
     }
