@@ -13,7 +13,7 @@
         ['label' => 'Students', 'sortable' => false],
     ]">
         @forelse ($courses as $course)
-            <tr>
+            <tr data-row-href="{{ route('course-records.show', $course->id) }}" class="cursor-pointer">
                 <td>{{ $course->period }}</td>
                 <td>{{ $course->course_id }}</td>
                 <td>{{ $course->course_name }}</td>

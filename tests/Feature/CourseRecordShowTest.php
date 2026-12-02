@@ -89,4 +89,31 @@ class CourseRecordShowTest extends TestCase
         $this->assertStringContainsString('2990000001,"Alice Graded","PPTI 20",A-', $csv);
         $this->assertStringContainsString('2990000002,"Bob Ungraded","PPTI 20",-', $csv);
     }
+
+    public function test_lecturer_profile_courses_tab_links_rows_to_course_records(): void
+    {
+        $admin = Admin::create([
+            'username' => 'admin_lec_courses',
+            'password' => Hash::make('Password1!'),
+        ]);
+        $this->actingAs($admin);
+
+        $batch = Batch::create(['batch_name' => 'PPTI 21']);
+        $period = Period::create(['period_name' => '2026 - Odd', 'start_date' => '2026-09-01']);
+        $course = Course::create(['course_code' => 'COMP9002', 'course_name' => 'Algorithms', 'sks' => '4']);
+        $lecturer = Lecturer::create(['lecturer_code' => 'D9902', 'name' => 'Dr. Algo', 'status' => 'Active']);
+
+        $record = CourseRecord::create([
+            'record_code' => 'CR-2026-S1-002',
+            'course_id' => $course->id,
+            'period_id' => $period->id,
+            'batch_id' => $batch->id,
+            'lecturer_id' => $lecturer->id,
+        ]);
+
+        $response = $this->get(route('lecturers.profile', [$lecturer->id, 'tab' => 'courses']));
+        $response->assertOk();
+        $response->assertSee('data-row-href="'.route('course-records.show', $record->id).'"', false);
+        $response->assertSee('Algorithms');
+    }
 }
