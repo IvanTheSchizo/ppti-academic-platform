@@ -2,6 +2,8 @@
 
 Internal academic administration web application for managing PPTI students, lecturers, course records, grades, and audit trails.
 
+> Looking for a walkthrough with annotated screenshots? See the **[User Guide (EN)](docs/USER_GUIDE.md)** or download the **[Panduan Pengguna PDF (ID)](docs/Panduan_Pengguna_PPTI_Academic_Platform.pdf)**.
+
 ## Features
 
 - **Students**
