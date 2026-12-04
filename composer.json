@@ -1,9 +1,9 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "ppti/academic-platform",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
-    "keywords": ["laravel", "framework"],
+    "description": "Internal academic administration platform for managing PPTI students, lecturers, course records, grades, and audit logs.",
+    "keywords": ["laravel", "academic", "admin", "ppti"],
     "license": "MIT",
     "require": {
         "php": "^8.3",
