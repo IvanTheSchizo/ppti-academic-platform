@@ -41,7 +41,7 @@
                 </x-form.select>
             </x-form.field>
 
-            <x-form.field name="ikadq" label="IKADQ">
+            <x-form.field name="ikadq" label="TLE">
                 <x-form.text-input type="number" name="ikadq" :value="old('ikadq', $record->lecturerPerformance?->ikadq)" placeholder="e.g. 3.00" min="0" max="4" step="0.01" />
             </x-form.field>
         </div>

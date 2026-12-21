@@ -44,7 +44,7 @@
                         -
                     @endif
                 </x-ui.detail>
-                <x-ui.detail label="IKADQ">{{ $record->lecturerPerformance ? number_format((float) $record->lecturerPerformance->ikadq, 2) : '-' }}</x-ui.detail>
+                <x-ui.detail label="TLE">{{ $record->lecturerPerformance ? number_format((float) $record->lecturerPerformance->ikadq, 2) : '-' }}</x-ui.detail>
             </x-ui.detail-list>
         </x-ui.card>
 

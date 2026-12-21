@@ -333,7 +333,7 @@ class CourseRecordController extends Controller
         $callback = function () use ($courseRecord, $ids, $search) {
             $handle = fopen('php://output', 'w');
 
-            fputcsv($handle, ['Record Code', 'Course Code', 'Course Name', 'Period', 'Batch', 'Lecturer', 'IKADQ']);
+            fputcsv($handle, ['Record Code', 'Course Code', 'Course Name', 'Period', 'Batch', 'Lecturer', 'TLE']);
             fputcsv($handle, [
                 $courseRecord->record_code,
                 $courseRecord->course?->course_code,

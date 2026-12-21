@@ -5,7 +5,7 @@
 @endphp
 
 <div {{ $attributes }}>
-    <x-form.label :for="$id" :caps="$caps">{{ $label }}@if ($required) <span class="text-danger" aria-hidden="true">*</span>@endif</x-form.label>
+    <x-form.label :for="$id" :caps="$caps">{{ $label }}@if ($required) <span class="font-semibold text-danger" aria-hidden="true">*</span>@endif</x-form.label>
 
     {{ $slot }}
 

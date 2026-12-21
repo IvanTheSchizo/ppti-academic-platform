@@ -21,8 +21,11 @@
             </label>
 
             <p class="text-body text-muted">
-                Columns: {{ implode(', ', array_map(fn ($column, $required) => $column . ($required ? '*' : ''), array_keys($columns), $columns)) }}
-                (* required).
+                Columns:
+                @foreach ($columns as $column => $required)
+                    <span>{{ $column }}@if ($required)<span class="font-semibold text-danger" aria-hidden="true">*</span>@endif</span>@if (! $loop->last), @endif
+                @endforeach
+                (<span class="font-semibold text-danger" aria-hidden="true">*</span> required).
                 <a href="{{ route('input-data.import.template', $tab) }}" class="text-link hover:underline">Download template</a>
             </p>
             @if ($tab === 'student')

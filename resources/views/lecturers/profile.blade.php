@@ -69,7 +69,7 @@
             title="Download Lecturer Courses"
             :action="route('lecturers.profile.export', $lecturer->id)"
             :params="['tab' => 'courses']"
-            :columns="['Period', 'Course ID', 'Course Name', 'Batch', 'IKADQ']"
+            :columns="['Period', 'Course ID', 'Course Name', 'Batch', 'TLE']"
             search-placeholder="Search by course or period"
             item-label="course"
         >

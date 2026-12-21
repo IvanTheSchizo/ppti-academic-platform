@@ -28,7 +28,7 @@ class InputDataImporter
         'student' => ['nim' => true, 'name' => true, 'batch' => true, 'status' => false, 'status_reason' => false, 'graduation_date' => false, 'graduation_honors' => false, 'gender' => false, 'email' => false, 'phone_number' => false, 'date_of_birth' => false, 'cumulative_gpa' => false],
         'lecturer' => ['lecturer_code' => true, 'name' => true, 'batch' => false, 'job_start_date' => false, 'jja' => false, 'latest_education' => false, 'status' => false, 'status_reason' => false, 'gender' => false, 'email_binus_edu' => false, 'email_binus_ac_id' => false, 'phone_number' => false],
         'course' => ['course_code' => true, 'course_name' => true, 'sks' => true],
-        'course-record' => ['course_code' => true, 'period' => true, 'batch' => true, 'lecturer_code' => true, 'ikadq' => false, 'students' => false],
+        'course-record' => ['course_code' => true, 'period' => true, 'batch' => true, 'lecturer_code' => true, 'tle' => false, 'students' => false],
         'grades' => ['record_code' => true, 'nim' => true, 'grade' => false],
     ];
 
@@ -78,6 +78,10 @@ class InputDataImporter
             fn ($name) => str_replace([' ', '-'], '_', strtolower(trim(preg_replace('/^\xEF\xBB\xBF/', '', (string) $name)))),
             $header ?: []
         );
+
+        if ($tab === 'course-record' && ! in_array('tle', $header, true)) {
+            $header = array_map(fn ($name) => $name === 'ikadq' ? 'tle' : $name, $header);
+        }
 
         $missing = array_diff(array_keys(array_filter(self::COLUMNS[$tab])), $header);
 
@@ -523,8 +527,8 @@ class InputDataImporter
             $student ? $students[] = $student->id : $errors[] = "Student \"{$nim}\" does not exist.";
         }
 
-        if ($row['ikadq'] !== '' && (! is_numeric($row['ikadq']) || $row['ikadq'] < 0 || $row['ikadq'] > 4)) {
-            $errors[] = 'IKADQ must be a number between 0 and 4.';
+        if ($row['tle'] !== '' && (! is_numeric($row['tle']) || $row['tle'] < 0 || $row['tle'] > 4)) {
+            $errors[] = 'TLE must be a number between 0 and 4.';
         }
 
         if ($errors === [] && $period !== null && $batch !== null && CourseRecord::where(['course_id' => $course->id, 'period_id' => $period->id, 'batch_id' => $batch->id])->exists()) {
@@ -540,7 +544,7 @@ class InputDataImporter
             'period_id' => $period?->id,
             'batch_id' => $batch?->id,
             'lecturer_id' => $lecturer->id,
-            'ikadq' => $row['ikadq'] === '' ? null : $row['ikadq'],
+            'ikadq' => $row['tle'] === '' ? null : $row['tle'],
             'students' => array_values(array_unique($students)),
         ];
 

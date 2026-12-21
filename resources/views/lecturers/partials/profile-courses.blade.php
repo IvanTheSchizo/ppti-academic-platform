@@ -9,7 +9,7 @@
         ['label' => 'Course ID', 'sortable' => false],
         ['label' => 'Course Name', 'sortable' => false],
         ['label' => 'Batch', 'sortable' => false],
-        ['label' => 'IKADQ', 'sortable' => false],
+        ['label' => 'TLE', 'sortable' => false],
         ['label' => 'Students', 'sortable' => false],
     ]">
         @forelse ($courses as $course)

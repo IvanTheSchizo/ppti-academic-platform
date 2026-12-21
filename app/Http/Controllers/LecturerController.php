@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Batch;
+use App\Models\Course;
 use App\Models\CourseRecord;
 use App\Models\Lecturer;
 use App\Services\AuditLogger;
@@ -37,8 +38,9 @@ class LecturerController extends Controller
         $jjaOptions = Lecturer::whereNotNull('jja')->pluck('jja')->unique()->sort()->values();
         $educationOptions = Lecturer::whereNotNull('latest_education')->pluck('latest_education')->unique()->sort()->values();
         $batches = Batch::all()->sortBy(fn ($batch) => (int) preg_replace('/\D/', '', $batch->batch_name), SORT_NUMERIC)->values();
+        $courses = Course::orderBy('course_code')->get(['course_code', 'course_name']);
 
-        return view('lecturers.index', compact('lecturers', 'exportLecturers', 'stats', 'jjaOptions', 'educationOptions', 'batches'));
+        return view('lecturers.index', compact('lecturers', 'exportLecturers', 'stats', 'jjaOptions', 'educationOptions', 'batches', 'courses'));
     }
 
     private function filteredLecturersQuery(Request $request)
@@ -77,6 +79,11 @@ class LecturerController extends Controller
         $selectedEducations = $this->multiFilterValues($request, 'latest_education');
         if ($selectedEducations !== []) {
             $query->whereIn('latest_education', $selectedEducations);
+        }
+
+        $selectedCourses = $this->multiFilterValues($request, 'course');
+        if ($selectedCourses !== []) {
+            $query->whereHas('courseRecords.course', fn ($cq) => $cq->whereIn('course_code', $selectedCourses));
         }
 
         // 3. Dynamic Sorting
@@ -133,6 +140,11 @@ class LecturerController extends Controller
         $selectedEducations = $this->multiFilterValues($request, 'latest_education');
         if ($selectedEducations !== []) {
             $query->whereIn('lecturers.latest_education', $selectedEducations);
+        }
+
+        $selectedCourses = $this->multiFilterValues($request, 'course');
+        if ($selectedCourses !== []) {
+            $query->whereHas('courseRecords.course', fn ($cq) => $cq->whereIn('course_code', $selectedCourses));
         }
 
         $sortable = ['lecturer_code', 'name', 'email_binus_edu', 'status'];
@@ -342,7 +354,7 @@ class LecturerController extends Controller
             $file = fopen('php://output', 'w');
 
             if ($courses) {
-                fputcsv($file, ['Period', 'Course ID', 'Course Name', 'Batch', 'IKADQ', 'Students']);
+                fputcsv($file, ['Period', 'Course ID', 'Course Name', 'Batch', 'TLE', 'Students']);
 
                 $this->coursesQuery($lecturer, $search)
                     ->when($ids !== [], fn ($q) => $q->whereIn('course_records.id', $ids))

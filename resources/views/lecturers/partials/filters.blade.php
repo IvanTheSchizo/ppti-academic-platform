@@ -8,16 +8,22 @@
     $selectedBatches = $normalizeFilter('batch');
     $selectedJjas = $normalizeFilter('jja');
     $selectedEducations = $normalizeFilter('latest_education');
+    $selectedCourses = $normalizeFilter('course');
 
     $statusOptions = collect(['Active', 'Inactive'])->map(fn ($status) => ['value' => $status, 'label' => $status])->all();
     $batchOptions = $batches->map(fn ($batch) => ['value' => $batch->batch_name, 'label' => $batch->batch_name])->all();
     $jjaSelectOptions = $jjaOptions->map(fn ($option) => ['value' => $option, 'label' => $option])->all();
     $educationSelectOptions = $educationOptions->map(fn ($option) => ['value' => $option, 'label' => $option])->all();
+    $courseOptions = $courses->map(fn ($course) => [
+        'value' => $course->course_code,
+        'label' => "{$course->course_code} - {$course->course_name}",
+    ])->all();
 
     $filtersOpen = $selectedStatuses !== []
         || $selectedBatches !== []
         || $selectedJjas !== []
-        || $selectedEducations !== [];
+        || $selectedEducations !== []
+        || $selectedCourses !== [];
 @endphp
 
 <form method="GET" action="{{ route('lecturers.index') }}" data-autosubmit class="space-y-4">
@@ -39,7 +45,7 @@
         </div>
     </div>
 
-    <div id="lecturer-filters" @unless ($filtersOpen) hidden @endunless class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div id="lecturer-filters" @unless ($filtersOpen) hidden @endunless class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <div>
             <x-form.label>Status</x-form.label>
             <x-form.multi-select
@@ -84,6 +90,18 @@
                 placeholder="All"
                 search-placeholder="Search education..."
                 empty-message="No education levels available."
+            />
+        </div>
+
+        <div>
+            <x-form.label>Course</x-form.label>
+            <x-form.multi-select
+                name="course[]"
+                :options="$courseOptions"
+                :selected="$selectedCourses"
+                placeholder="All"
+                search-placeholder="Search course code or name..."
+                empty-message="No courses available."
             />
         </div>
     </div>

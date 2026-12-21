@@ -38,7 +38,12 @@
         ])->values()->all()" />
 
         <x-ui.card>
-            <h2 class="mb-6 border-b border-border pb-4 text-section font-semibold text-text">{{ $cardTitle }}</h2>
+            <div class="mb-6 flex flex-wrap items-baseline justify-between gap-2 border-b border-border pb-4">
+                <h2 class="text-section font-semibold text-text">{{ $cardTitle }}</h2>
+                <p class="text-caption text-muted">
+                    <span class="font-semibold text-danger" aria-hidden="true">*</span> Required field
+                </p>
+            </div>
 
             @if ($errors->any())
                 <x-ui.alert variant="danger" class="mb-6">
