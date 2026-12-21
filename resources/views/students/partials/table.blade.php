@@ -3,7 +3,8 @@
 @endphp
 
 <x-ui.table :headings="[
-    'Batch',
+    'PPTI Batch',
+    'BINUS Batch',
     ['label' => 'Student ID', 'key' => 'nim'],
     'Name',
     'Status',
@@ -12,6 +13,7 @@
     @forelse ($students as $student)
         <tr data-row-href="{{ route('students.profile', $student->id) }}" class="cursor-pointer">
             <td>{{ $student->batch?->batch_name ?? '-' }}</td>
+            <td>{{ $student->batch?->binus_batch_code ?? '-' }}</td>
             <td>{{ $student->nim }}</td>
             <td>{{ $student->name }}</td>
             <td><x-ui.badge :color="$statusColors[$student->status] ?? 'muted'">{{ $student->status }}</x-ui.badge></td>
@@ -19,7 +21,7 @@
         </tr>
     @empty
         <tr>
-            <td colspan="5">
+            <td colspan="6">
                 <x-ui.empty-state title="No students found" description="Try changing the search or filters." icon="search" />
             </td>
         </tr>

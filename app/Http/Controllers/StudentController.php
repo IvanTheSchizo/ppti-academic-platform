@@ -86,12 +86,16 @@ class StudentController extends Controller
     {
         $query = Student::with(['batch']);
 
-        // Search (Name or NIM)
+        // Search (Name, NIM, or Batch)
         if ($request->filled('q')) {
             $q = $request->input('q');
             $query->where(function ($sub) use ($q) {
                 $sub->where('students.name', 'like', "%{$q}%")
-                    ->orWhere('students.nim', 'like', "%{$q}%");
+                    ->orWhere('students.nim', 'like', "%{$q}%")
+                    ->orWhereHas('batch', function ($bq) use ($q) {
+                        $bq->where('batch_name', 'like', "%{$q}%")
+                            ->orWhere('binus_batch_code', 'like', "%{$q}%");
+                    });
             });
         }
 

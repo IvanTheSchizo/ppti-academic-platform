@@ -84,10 +84,11 @@
             @if ($batchesList->isEmpty())
                 <p class="py-6 text-center text-body text-muted">No batches yet. Add your first batch using the form above.</p>
             @else
-                <x-ui.table :headings="[['label' => 'Batch Name', 'sortable' => false], ['label' => 'Students', 'sortable' => false]]">
+                <x-ui.table :headings="[['label' => 'PPTI Batch', 'sortable' => false], ['label' => 'BINUS Batch', 'sortable' => false], ['label' => 'Students', 'sortable' => false]]">
                     @foreach ($batchesList as $batch)
                         <tr>
                             <td>{{ $batch->batch_name }}</td>
+                            <td>{{ $batch->binus_batch_code ?? '-' }}</td>
                             <td>{{ $batch->students_count }}</td>
                         </tr>
                     @endforeach

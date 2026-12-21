@@ -56,7 +56,7 @@ class LecturerController extends Controller
                     ->orWhere('nip', 'like', "%{$q}%")
                     ->orWhere('email_binus_edu', 'like', "%{$q}%")
                     ->orWhere('email_binus_ac_id', 'like', "%{$q}%")
-                    ->orWhereHas('batches', fn ($bq) => $bq->where('batch_name', 'like', "%{$q}%"));
+                    ->orWhereHas('batches', fn ($bq) => $bq->where('batch_name', 'like', "%{$q}%")->orWhere('binus_batch_code', 'like', "%{$q}%"));
             });
         }
 
@@ -108,7 +108,7 @@ class LecturerController extends Controller
         $query = Lecturer::query()
             ->leftJoin('batch_lecturer', 'lecturers.id', '=', 'batch_lecturer.lecturer_id')
             ->leftJoin('batches', 'batch_lecturer.batch_id', '=', 'batches.id')
-            ->select('lecturers.*', 'batches.batch_name as row_batch_name');
+            ->select('lecturers.*', 'batches.batch_name as row_batch_name', 'batches.binus_batch_code as row_binus_batch_code');
 
         if ($request->filled('q')) {
             $q = $request->input('q');
@@ -118,7 +118,8 @@ class LecturerController extends Controller
                     ->orWhere('lecturers.nip', 'like', "%{$q}%")
                     ->orWhere('lecturers.email_binus_edu', 'like', "%{$q}%")
                     ->orWhere('lecturers.email_binus_ac_id', 'like', "%{$q}%")
-                    ->orWhere('batches.batch_name', 'like', "%{$q}%");
+                    ->orWhere('batches.batch_name', 'like', "%{$q}%")
+                    ->orWhere('batches.binus_batch_code', 'like', "%{$q}%");
             });
         }
 

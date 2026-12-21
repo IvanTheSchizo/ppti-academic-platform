@@ -121,13 +121,19 @@ class InputDataController extends Controller
     private function storeBatch(Request $request, AuditLogger $auditLogger): string
     {
         $validated = $request->validate([
-            'batch_name' => ['required', 'string', 'max:255', 'unique:batches,batch_name'],
+            'batch_name' => ['required', 'string', 'max:15', 'unique:batches,batch_name'],
+            'binus_batch_code' => ['nullable', 'string', 'max:15', 'unique:batches,binus_batch_code'],
         ], [
-            'batch_name.unique' => 'That batch already exists.',
+            'batch_name.unique' => 'That PPTI batch already exists.',
+            'binus_batch_code.unique' => 'That BINUS batch code already exists.',
         ]);
 
+        $validated['binus_batch_code'] = filled($validated['binus_batch_code'] ?? null)
+            ? trim((string) $validated['binus_batch_code'])
+            : null;
+
         $batch = Batch::create($validated);
-        $auditLogger->record('CREATE', 'Batch', $batch->id, null, $auditLogger->snapshot($batch, ['batch_name']));
+        $auditLogger->record('CREATE', 'Batch', $batch->id, null, $auditLogger->snapshot($batch, ['batch_name', 'binus_batch_code']));
 
         return 'Batch added successfully.';
     }

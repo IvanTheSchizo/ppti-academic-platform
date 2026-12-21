@@ -30,6 +30,7 @@ class CourseRecordController extends Controller
                 'period' => $record->period?->period_name ?? '-',
                 'course_id' => $record->course?->course_code ?? '-',
                 'batch' => $record->batch?->batch_name ?? '-',
+                'binus_batch' => $record->batch?->binus_batch_code ?? '-',
                 'lecturer_code' => $record->lecturer?->lecturer_code ?? '-',
                 'students_count' => $record->student_grades_count,
             ];
@@ -91,7 +92,8 @@ class CourseRecordController extends Controller
                             ->orWhere('name', 'like', "%{$q}%");
                     })
                     ->orWhereHas('batch', function ($bq) use ($q) {
-                        $bq->where('batch_name', 'like', "%{$q}%");
+                        $bq->where('batch_name', 'like', "%{$q}%")
+                            ->orWhere('binus_batch_code', 'like', "%{$q}%");
                     });
             });
         }

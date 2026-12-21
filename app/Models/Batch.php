@@ -11,6 +11,7 @@ class Batch extends Model
 
     protected $fillable = [
         'batch_name',
+        'binus_batch_code',
     ];
 
     public function classes()

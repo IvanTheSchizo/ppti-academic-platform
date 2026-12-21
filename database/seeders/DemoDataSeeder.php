@@ -92,11 +92,15 @@ class DemoDataSeeder extends Seeder
 
         $this->truncateAcademicTables();
 
-        // 1. Batches: PPTI 1 through PPTI 26
+        // 1. Batches: PPTI 1 through PPTI 26 (with corresponding BINUS Batch codes)
         $batchRows = [];
+        $binusSuffixes = ['A', 'B', 'C'];
         for ($i = 1; $i <= 26; $i++) {
+            $binusGroup = (int) ceil($i / 3);
+            $binusSuffix = $binusSuffixes[($i - 1) % 3];
             $batchRows[] = [
                 'batch_name' => "PPTI {$i}",
+                'binus_batch_code' => "Batch {$binusGroup}{$binusSuffix}",
                 'created_at' => $now,
                 'updated_at' => $now,
             ];

@@ -36,7 +36,8 @@
                 <x-ui.detail label="Course Code">{{ $record->course?->course_code ?? '-' }}</x-ui.detail>
                 <x-ui.detail label="Course Name">{{ $record->course?->course_name ?? '-' }}</x-ui.detail>
                 <x-ui.detail label="Academic Period">{{ $record->period?->period_name ?? '-' }}</x-ui.detail>
-                <x-ui.detail label="Batch">{{ $record->batch?->batch_name ?? '-' }}</x-ui.detail>
+                <x-ui.detail label="PPTI Batch">{{ $record->batch?->batch_name ?? '-' }}</x-ui.detail>
+                <x-ui.detail label="BINUS Batch">{{ $record->batch?->binus_batch_code ?? '-' }}</x-ui.detail>
                 <x-ui.detail label="Lecturer">
                     @if ($record->lecturer)
                         <a href="{{ route('lecturers.profile', $record->lecturer->id) }}" class="rounded-ui hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">{{ $record->lecturer->name }}</a>
