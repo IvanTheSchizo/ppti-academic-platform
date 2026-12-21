@@ -83,11 +83,11 @@ class CourseRecordShowTest extends TestCase
         $this->assertSame(1, substr_count($filtered->getContent(), route('students.profile', $alice->id)));
         $this->assertSame(0, substr_count($filtered->getContent(), route('students.profile', $bob->id)));
 
-        // Export CSV includes Grade column and student grade values
+        // Export CSV includes Grade breakdown columns and student grade values
         $csv = $this->get(route('course-records.show.export', $record->id))->streamedContent();
-        $this->assertStringContainsString('NIM,Name,Batch,Grade', $csv);
-        $this->assertStringContainsString('2990000001,"Alice Graded","PPTI 20",A-', $csv);
-        $this->assertStringContainsString('2990000002,"Bob Ungraded","PPTI 20",-', $csv);
+        $this->assertStringContainsString('NIM,Name,Batch,Assignment,Project,"Mid Exam","Final Exam",Grade', $csv);
+        $this->assertStringContainsString('2990000001,"Alice Graded","PPTI 20",-,-,-,-,A-', $csv);
+        $this->assertStringContainsString('2990000002,"Bob Ungraded","PPTI 20",-,-,-,-,-', $csv);
     }
 
     public function test_lecturer_profile_courses_tab_links_rows_to_course_records(): void

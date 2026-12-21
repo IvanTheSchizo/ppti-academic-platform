@@ -346,7 +346,7 @@ class CourseRecordController extends Controller
                 $courseRecord->lecturerPerformance?->ikadq,
             ]);
             fputcsv($handle, []);
-            fputcsv($handle, ['NIM', 'Name', 'Batch', 'Grade']);
+            fputcsv($handle, ['NIM', 'Name', 'Batch', 'Assignment', 'Project', 'Mid Exam', 'Final Exam', 'Grade']);
 
             $this->studentsQuery($courseRecord, $search)
                 ->when($ids !== [], fn ($q) => $q->whereIn('students.id', $ids))
@@ -356,6 +356,10 @@ class CourseRecordController extends Controller
                             $student->nim,
                             $student->name,
                             $student->batch?->batch_name,
+                            $student->assignment_score !== null ? number_format((float) $student->assignment_score, 2) : '-',
+                            $student->project_score !== null ? number_format((float) $student->project_score, 2) : '-',
+                            $student->mid_exam_score !== null ? number_format((float) $student->mid_exam_score, 2) : '-',
+                            $student->final_exam_score !== null ? number_format((float) $student->final_exam_score, 2) : '-',
                             $student->record_grade ?? '-',
                         ]);
                     }
@@ -378,7 +382,14 @@ class CourseRecordController extends Controller
                 $join->on('students.id', '=', 'student_grades.student_id')
                     ->where('student_grades.course_record_id', '=', $courseRecord->id);
             })
-            ->select('students.*', 'student_grades.letter_grade as record_grade')
+            ->select(
+                'students.*',
+                'student_grades.assignment_score',
+                'student_grades.project_score',
+                'student_grades.mid_exam_score',
+                'student_grades.final_exam_score',
+                'student_grades.letter_grade as record_grade'
+            )
             ->when($search, fn ($query, $q) => $query->where(function ($sub) use ($q) {
                 $sub->where('students.name', 'like', "%{$q}%")->orWhere('students.nim', 'like', "%{$q}%");
             }))

@@ -48,6 +48,10 @@
                     <th class="px-2 py-2 font-normal">Name</th>
                     <th class="px-2 py-2 font-normal">Batch</th>
                     @if ($withGrade)
+                        <th class="px-2 py-2 font-normal">Assignment</th>
+                        <th class="px-2 py-2 font-normal">Project</th>
+                        <th class="px-2 py-2 font-normal">Mid Exam</th>
+                        <th class="px-2 py-2 font-normal">Final Exam</th>
                         <th class="px-2 py-2 font-normal">Grade</th>
                     @endif
                 </tr>

@@ -71,6 +71,10 @@
                 ['label' => 'NIM', 'sortable' => false],
                 ['label' => 'Name', 'sortable' => false],
                 ['label' => 'Batch', 'sortable' => false],
+                ['label' => 'Assignment', 'sortable' => false],
+                ['label' => 'Project', 'sortable' => false],
+                ['label' => 'Mid Exam', 'sortable' => false],
+                ['label' => 'Final Exam', 'sortable' => false],
                 ['label' => 'Grade', 'sortable' => false],
             ]" id="record-students-table">
                 @forelse ($students as $student)
@@ -78,11 +82,15 @@
                         <td>{{ $student->nim }}</td>
                         <td>{{ $student->name }}</td>
                         <td>{{ $student->batch?->batch_name ?? '-' }}</td>
+                        <td>{{ $student->assignment_score !== null ? number_format((float) $student->assignment_score, 2) : '-' }}</td>
+                        <td>{{ $student->project_score !== null ? number_format((float) $student->project_score, 2) : '-' }}</td>
+                        <td>{{ $student->mid_exam_score !== null ? number_format((float) $student->mid_exam_score, 2) : '-' }}</td>
+                        <td>{{ $student->final_exam_score !== null ? number_format((float) $student->final_exam_score, 2) : '-' }}</td>
                         <td>{{ $student->record_grade ?? '-' }}</td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="4">
+                        <td colspan="8">
                             <x-ui.empty-state title="No students yet" description="Use Add Students to enrol students in this course record." icon="search" />
                         </td>
                     </tr>

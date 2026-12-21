@@ -459,14 +459,37 @@ class DemoDataSeeder extends Seeder
                 if ($inProgress) {
                     $letter = null;
                     $numeric = null;
+                    $assignment = null;
+                    $project = null;
+                    $midExam = null;
+                    $finalExam = null;
                 } else {
                     $letter = $this->pick($weightedLetters);
                     $numeric = StudentGrade::GRADE_POINTS[$letter];
+                    $baseScore = match ($letter) {
+                        'A' => 92,
+                        'A-' => 86,
+                        'B+' => 81,
+                        'B' => 76,
+                        'B-' => 71,
+                        'C+' => 66,
+                        'C' => 61,
+                        'D' => 52,
+                        default => 40,
+                    };
+                    $assignment = max(0, min(100, round($baseScore + mt_rand(-600, 600) / 100, 2)));
+                    $project = max(0, min(100, round($baseScore + mt_rand(-600, 600) / 100, 2)));
+                    $midExam = max(0, min(100, round($baseScore + mt_rand(-700, 600) / 100, 2)));
+                    $finalExam = max(0, min(100, round($baseScore + mt_rand(-700, 600) / 100, 2)));
                 }
 
                 $gradeRows[] = [
                     'student_id' => $student->id,
                     'course_record_id' => $record->id,
+                    'assignment_score' => $assignment,
+                    'project_score' => $project,
+                    'mid_exam_score' => $midExam,
+                    'final_exam_score' => $finalExam,
                     'letter_grade' => $letter,
                     'numeric_grade' => $numeric,
                     'created_at' => $now,

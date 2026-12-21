@@ -10,6 +10,10 @@
         ['label' => 'Course', 'sortable' => false],
         ['label' => 'Lecturer', 'sortable' => false],
         ['label' => 'SCU', 'sortable' => false],
+        ['label' => 'Assignment', 'sortable' => false],
+        ['label' => 'Project', 'sortable' => false],
+        ['label' => 'Mid Exam', 'sortable' => false],
+        ['label' => 'Final Exam', 'sortable' => false],
         ['label' => 'Grade', 'sortable' => false],
     ]">
         @forelse ($grades as $grade)
@@ -25,11 +29,15 @@
                     @endif
                 </td>
                 <td>{{ $grade->sks }}</td>
-                <td>{{ $grade->grade }}</td>
+                <td>{{ $grade->assignment_score !== null ? number_format((float) $grade->assignment_score, 2) : '-' }}</td>
+                <td>{{ $grade->project_score !== null ? number_format((float) $grade->project_score, 2) : '-' }}</td>
+                <td>{{ $grade->mid_exam_score !== null ? number_format((float) $grade->mid_exam_score, 2) : '-' }}</td>
+                <td>{{ $grade->final_exam_score !== null ? number_format((float) $grade->final_exam_score, 2) : '-' }}</td>
+                <td>{{ $grade->grade ?? '-' }}</td>
             </tr>
         @empty
             <tr>
-                <td colspan="6">
+                <td colspan="10">
                     <x-ui.empty-state title="No grades found" description="This student has no matching grade records." icon="search" />
                 </td>
             </tr>

@@ -168,6 +168,10 @@ class StudentController extends Controller
                     'course_name' => $record->course?->course_name ?? '-',
                     'lecturer' => $record->lecturer,
                     'sks' => $record->course?->sks ?? '-',
+                    'assignment_score' => $grade->assignment_score,
+                    'project_score' => $grade->project_score,
+                    'mid_exam_score' => $grade->mid_exam_score,
+                    'final_exam_score' => $grade->final_exam_score,
                     'grade' => $grade->letter_grade,
                 ];
             };
@@ -265,7 +269,7 @@ class StudentController extends Controller
             $file = fopen('php://output', 'w');
 
             if ($grades) {
-                fputcsv($file, ['Period', 'Course ID', 'Course', 'Lecturer', 'SCU', 'Grade']);
+                fputcsv($file, ['Period', 'Course ID', 'Course', 'Lecturer', 'SCU', 'Assignment', 'Project', 'Mid Exam', 'Final Exam', 'Grade']);
 
                 $this->gradesQuery($student, $search)
                     ->when($ids !== [], fn ($q) => $q->whereIn('student_grades.id', $ids))
@@ -279,7 +283,11 @@ class StudentController extends Controller
                                 $record->course?->course_name,
                                 $record->lecturer?->name,
                                 $record->course?->sks,
-                                $row->letter_grade,
+                                $row->assignment_score ?? '-',
+                                $row->project_score ?? '-',
+                                $row->mid_exam_score ?? '-',
+                                $row->final_exam_score ?? '-',
+                                $row->letter_grade ?? '-',
                             ]);
                         }
                     });

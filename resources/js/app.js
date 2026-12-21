@@ -264,6 +264,31 @@ const initStudentPicker = (root) => {
         [student.nim, student.name, student.batch].forEach((text) => tr.append(cell(text)));
 
         if (withGrade) {
+            const scoreFields = [
+                ['assignment_scores', 'assignment_score', 'Assignment'],
+                ['project_scores', 'project_score', 'Project'],
+                ['mid_exam_scores', 'mid_exam_score', 'Mid Exam'],
+                ['final_exam_scores', 'final_exam_score', 'Final Exam'],
+            ];
+
+            scoreFields.forEach(([inputPrefix, prop, label]) => {
+                const input = document.createElement('input');
+                input.type = 'number';
+                input.name = `${inputPrefix}[${student.id}]`;
+                input.min = '0';
+                input.max = '100';
+                input.step = '0.01';
+                input.placeholder = '0-100';
+                input.value = student[prop] ?? '';
+                input.setAttribute('aria-label', `${label} for ${student.name}`);
+                input.className = 'h-8 w-20 rounded-ui border border-border bg-surface px-2 text-body text-text focus:border-primary focus:outline-2 focus:outline-primary/30';
+
+                const scoreTd = document.createElement('td');
+                scoreTd.className = 'px-2 py-2';
+                scoreTd.append(input);
+                tr.append(scoreTd);
+            });
+
             const select = document.createElement('select');
             select.name = `grades[${student.id}]`;
             select.setAttribute('aria-label', `Grade for ${student.name}`);

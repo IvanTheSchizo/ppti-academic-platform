@@ -18,11 +18,19 @@ class StudentGrade extends Model
     protected $fillable = [
         'student_id',
         'course_record_id',
+        'assignment_score',
+        'project_score',
+        'mid_exam_score',
+        'final_exam_score',
         'numeric_grade',
         'letter_grade',
     ];
 
     protected $casts = [
+        'assignment_score' => 'decimal:2',
+        'project_score' => 'decimal:2',
+        'mid_exam_score' => 'decimal:2',
+        'final_exam_score' => 'decimal:2',
         'numeric_grade' => 'decimal:2',
     ];
 

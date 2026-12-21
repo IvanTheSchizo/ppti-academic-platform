@@ -29,7 +29,15 @@ class InputDataImporter
         'lecturer' => ['lecturer_code' => true, 'name' => true, 'batch' => false, 'job_start_date' => false, 'jja' => false, 'latest_education' => false, 'status' => false, 'status_reason' => false, 'gender' => false, 'email_binus_edu' => false, 'email_binus_ac_id' => false, 'phone_number' => false],
         'course' => ['course_code' => true, 'course_name' => true, 'sks' => true],
         'course-record' => ['course_code' => true, 'period' => true, 'batch' => true, 'lecturer_code' => true, 'tle' => false, 'students' => false],
-        'grades' => ['record_code' => true, 'nim' => true, 'grade' => false],
+        'grades' => [
+            'record_code' => true,
+            'nim' => true,
+            'assignment_score' => false,
+            'project_score' => false,
+            'mid_exam_score' => false,
+            'final_exam_score' => false,
+            'grade' => false,
+        ],
     ];
 
     /** The column that identifies a row, used to spot duplicates inside one file. */
@@ -98,6 +106,10 @@ class InputDataImporter
             'grades' => [
                 'record_code' => 'CR-2026-S1-001',
                 'nim' => '2601581001',
+                'assignment_score' => '88.00',
+                'project_score' => '92.00',
+                'mid_exam_score' => '85.00',
+                'final_exam_score' => '90.00',
                 'grade' => 'A',
             ],
         ];
@@ -635,7 +647,29 @@ class InputDataImporter
             $errors[] = 'Grade must be one of '.implode(', ', array_keys(StudentGrade::GRADE_POINTS)).'.';
         }
 
-        return [$errors ? null : ['course_record_id' => $record->id, 'student_id' => $student->id, 'letter_grade' => $grade ?: null], $errors];
+        $scores = [];
+        foreach ([
+            'assignment_score' => 'Assignment score',
+            'project_score' => 'Project score',
+            'mid_exam_score' => 'Mid exam score',
+            'final_exam_score' => 'Final exam score',
+        ] as $col => $label) {
+            $raw = trim((string) ($row[$col] ?? ''));
+            if ($raw === '') {
+                $scores[$col] = null;
+            } elseif (! is_numeric($raw) || (float) $raw < 0 || (float) $raw > 100) {
+                $errors[] = "{$label} must be a number between 0 and 100.";
+            } else {
+                $scores[$col] = round((float) $raw, 2);
+            }
+        }
+
+        return [$errors ? null : [
+            'course_record_id' => $record->id,
+            'student_id' => $student->id,
+            'letter_grade' => $grade ?: null,
+            ...$scores,
+        ], $errors];
     }
 
     private function createCourseRecord(array $data): void
@@ -688,13 +722,24 @@ class InputDataImporter
     {
         $letter = $data['letter_grade'];
         $audit = app(AuditLogger::class);
+        $auditFields = [
+            'student_id', 'course_record_id', 'assignment_score', 'project_score',
+            'mid_exam_score', 'final_exam_score', 'letter_grade', 'numeric_grade',
+        ];
         $grade = StudentGrade::firstOrNew(['student_id' => $data['student_id'], 'course_record_id' => $data['course_record_id']]);
         $wasExisting = $grade->exists;
-        $old = $wasExisting ? $audit->snapshot($grade, ['student_id', 'course_record_id', 'letter_grade', 'numeric_grade']) : null;
-        $grade->fill(['letter_grade' => $letter, 'numeric_grade' => $letter ? StudentGrade::GRADE_POINTS[$letter] : null]);
+        $old = $wasExisting ? $audit->snapshot($grade, $auditFields) : null;
+        $grade->fill([
+            'assignment_score' => $data['assignment_score'] !== null ? $data['assignment_score'] : $grade->assignment_score,
+            'project_score' => $data['project_score'] !== null ? $data['project_score'] : $grade->project_score,
+            'mid_exam_score' => $data['mid_exam_score'] !== null ? $data['mid_exam_score'] : $grade->mid_exam_score,
+            'final_exam_score' => $data['final_exam_score'] !== null ? $data['final_exam_score'] : $grade->final_exam_score,
+            'letter_grade' => $letter,
+            'numeric_grade' => $letter ? StudentGrade::GRADE_POINTS[$letter] : null,
+        ]);
         if (! $wasExisting || $grade->isDirty()) {
             $grade->save();
-            $audit->record($wasExisting ? 'UPDATE' : 'CREATE', 'StudentGrade', $grade->id, $old, $audit->snapshot($grade, ['student_id', 'course_record_id', 'letter_grade', 'numeric_grade']));
+            $audit->record($wasExisting ? 'UPDATE' : 'CREATE', 'StudentGrade', $grade->id, $old, $audit->snapshot($grade, $auditFields));
         }
     }
 

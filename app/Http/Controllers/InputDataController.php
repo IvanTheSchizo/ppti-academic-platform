@@ -113,7 +113,12 @@ class InputDataController extends Controller
 
         return response()->json(
             $grades->sortBy(fn ($grade) => $grade->student->nim)
-                ->map(fn ($grade) => $this->studentRow($grade->student, $grade->letter_grade))
+                ->map(fn ($grade) => $this->studentRow($grade->student, $grade->letter_grade, [
+                    'assignment_score' => $grade->assignment_score,
+                    'project_score' => $grade->project_score,
+                    'mid_exam_score' => $grade->mid_exam_score,
+                    'final_exam_score' => $grade->final_exam_score,
+                ]))
                 ->values()
         );
     }
@@ -318,6 +323,14 @@ class InputDataController extends Controller
             'course_record_id' => 'required|exists:course_records,id',
             'grades' => 'required|array|min:1',
             'grades.*' => ['nullable', Rule::in(array_keys(StudentGrade::GRADE_POINTS))],
+            'assignment_scores' => 'nullable|array',
+            'assignment_scores.*' => 'nullable|numeric|between:0,100',
+            'project_scores' => 'nullable|array',
+            'project_scores.*' => 'nullable|numeric|between:0,100',
+            'mid_exam_scores' => 'nullable|array',
+            'mid_exam_scores.*' => 'nullable|numeric|between:0,100',
+            'final_exam_scores' => 'nullable|array',
+            'final_exam_scores.*' => 'nullable|numeric|between:0,100',
         ], [
             'grades.required' => 'Add at least one student.',
             'grades.min' => 'Add at least one student.',
@@ -330,23 +343,41 @@ class InputDataController extends Controller
             abort(422, 'Unknown student in the list.');
         }
 
-        DB::transaction(function () use ($validated, $studentIds, $auditLogger) {
+        $auditFields = [
+            'student_id', 'course_record_id', 'assignment_score', 'project_score',
+            'mid_exam_score', 'final_exam_score', 'letter_grade', 'numeric_grade',
+        ];
+
+        DB::transaction(function () use ($validated, $studentIds, $auditLogger, $auditFields) {
             $recordId = $validated['course_record_id'];
 
             $removedGrades = StudentGrade::where('course_record_id', $recordId)->whereNotIn('student_id', $studentIds)->get();
             foreach ($removedGrades as $removed) {
-                $auditLogger->record('DELETE', 'StudentGrade', $removed->id, $auditLogger->snapshot($removed, ['student_id', 'course_record_id', 'letter_grade', 'numeric_grade']), null);
+                $auditLogger->record('DELETE', 'StudentGrade', $removed->id, $auditLogger->snapshot($removed, $auditFields), null);
                 $removed->delete();
             }
 
             foreach ($validated['grades'] as $studentId => $letter) {
                 $grade = StudentGrade::firstOrNew(['student_id' => $studentId, 'course_record_id' => $recordId]);
                 $wasExisting = $grade->exists;
-                $old = $wasExisting ? $auditLogger->snapshot($grade, ['student_id', 'course_record_id', 'letter_grade', 'numeric_grade']) : null;
-                $grade->fill(['letter_grade' => $letter, 'numeric_grade' => $letter ? StudentGrade::GRADE_POINTS[$letter] : null]);
+                $old = $wasExisting ? $auditLogger->snapshot($grade, $auditFields) : null;
+
+                $assignment = $validated['assignment_scores'][$studentId] ?? null;
+                $project = $validated['project_scores'][$studentId] ?? null;
+                $midExam = $validated['mid_exam_scores'][$studentId] ?? null;
+                $finalExam = $validated['final_exam_scores'][$studentId] ?? null;
+
+                $grade->fill([
+                    'assignment_score' => filled($assignment) ? round((float) $assignment, 2) : null,
+                    'project_score' => filled($project) ? round((float) $project, 2) : null,
+                    'mid_exam_score' => filled($midExam) ? round((float) $midExam, 2) : null,
+                    'final_exam_score' => filled($finalExam) ? round((float) $finalExam, 2) : null,
+                    'letter_grade' => $letter,
+                    'numeric_grade' => $letter ? StudentGrade::GRADE_POINTS[$letter] : null,
+                ]);
                 if (! $wasExisting || $grade->isDirty()) {
                     $grade->save();
-                    $auditLogger->record($wasExisting ? 'UPDATE' : 'CREATE', 'StudentGrade', $grade->id, $old, $auditLogger->snapshot($grade, ['student_id', 'course_record_id', 'letter_grade', 'numeric_grade']));
+                    $auditLogger->record($wasExisting ? 'UPDATE' : 'CREATE', 'StudentGrade', $grade->id, $old, $auditLogger->snapshot($grade, $auditFields));
                 }
             }
         });
@@ -378,7 +409,7 @@ class InputDataController extends Controller
             ->all();
     }
 
-    private function studentRow(Student $student, ?string $grade = null): array
+    private function studentRow(Student $student, ?string $grade = null, array $scores = []): array
     {
         return [
             'id' => $student->id,
@@ -386,6 +417,10 @@ class InputDataController extends Controller
             'name' => $student->name,
             'batch' => $student->batch?->batch_name ?? '-',
             'grade' => $grade,
+            'assignment_score' => $scores['assignment_score'] ?? null,
+            'project_score' => $scores['project_score'] ?? null,
+            'mid_exam_score' => $scores['mid_exam_score'] ?? null,
+            'final_exam_score' => $scores['final_exam_score'] ?? null,
         ];
     }
 }
