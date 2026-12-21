@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\InputDataController;
 use App\Models\Admin;
 use App\Models\Batch;
 use App\Models\Course;
@@ -62,10 +63,26 @@ class PhaseOneRevisionsTest extends TestCase
             ->assertSee('TLE')
             ->assertDontSee('IKADQ');
 
-        // Template CSV uses tle header
+        // Template CSV uses tle header and includes 1 example row
         $template = $this->get(route('input-data.import.template', 'course-record'));
         $template->assertOk();
-        $this->assertSame("course_code,period,batch,lecturer_code,tle,students\n", $template->getContent());
+        $templateLines = preg_split('/\r?\n/', trim($template->getContent()));
+        $this->assertCount(2, $templateLines);
+        $this->assertSame('course_code,period,batch,lecturer_code,tle,students', $templateLines[0]);
+        $this->assertStringContainsString('COMP6047', $templateLines[1]);
+
+        // Every import tab template has matching header and example row column counts
+        foreach (InputDataController::IMPORT_TABS as $importTab) {
+            $resp = $this->get(route('input-data.import.template', $importTab));
+            $resp->assertOk();
+            $lines = preg_split('/\r?\n/', trim($resp->getContent()));
+            $this->assertCount(2, $lines, "Expected header + example row for {$importTab}");
+            $this->assertSame(
+                count(str_getcsv($lines[0], ',', '"', '')),
+                count(str_getcsv($lines[1], ',', '"', '')),
+                "Column count mismatch in {$importTab} template"
+            );
+        }
 
         // Exports use TLE header
         $recordCsv = $this->get(route('course-records.show.export', $record->id))->streamedContent();

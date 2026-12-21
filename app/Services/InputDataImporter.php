@@ -47,6 +47,67 @@ class InputDataImporter
     }
 
     /**
+     * One example data row aligned with columns($tab) for CSV template downloads.
+     *
+     * @return list<string>
+     */
+    public function exampleRow(string $tab): array
+    {
+        $examples = [
+            'student' => [
+                'nim' => '2601581001',
+                'name' => 'Ayu Wijaya',
+                'batch' => 'PPTI 26',
+                'status' => 'Graduated',
+                'status_reason' => '',
+                'graduation_date' => '2026-08-20',
+                'graduation_honors' => 'Cum Laude',
+                'gender' => 'Female',
+                'email' => 'ayu.wijaya@binus.ac.id',
+                'phone_number' => '+62 812-3456-7890',
+                'date_of_birth' => '2006-04-15',
+                'cumulative_gpa' => '3.85',
+            ],
+            'lecturer' => [
+                'lecturer_code' => 'D6001',
+                'name' => 'Dr. Andi Pratama, M.Kom.',
+                'batch' => 'PPTI 25; PPTI 26',
+                'job_start_date' => '2020-08-01',
+                'jja' => 'Lektor',
+                'latest_education' => 'S3',
+                'status' => 'Active',
+                'status_reason' => '',
+                'gender' => 'Male',
+                'email_binus_edu' => 'andi.pratama@binus.edu',
+                'email_binus_ac_id' => 'andi.pratama@binus.ac.id',
+                'phone_number' => '+62 812-1111-2222',
+            ],
+            'course' => [
+                'course_code' => 'COMP6047',
+                'course_name' => 'Algorithm and Programming',
+                'sks' => '4/2',
+            ],
+            'course-record' => [
+                'course_code' => 'COMP6047',
+                'period' => 'Semester 1 - 2026',
+                'batch' => 'PPTI 26',
+                'lecturer_code' => 'D6001',
+                'tle' => '3.85',
+                'students' => '2601581001; 2601581002',
+            ],
+            'grades' => [
+                'record_code' => 'CR-2026-S1-001',
+                'nim' => '2601581001',
+                'grade' => 'A',
+            ],
+        ];
+
+        $row = $examples[$tab] ?? [];
+
+        return array_map(fn (string $column): string => $row[$column] ?? '', $this->columns($tab));
+    }
+
+    /**
      * @param  string|resource  $source  Local file path or readable stream
      * @return array{rows: list<array<string, string>>, errors: list<string>} rows are keyed by column and carry a "_line" number
      */

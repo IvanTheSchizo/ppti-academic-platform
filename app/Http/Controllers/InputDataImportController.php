@@ -113,13 +113,21 @@ class InputDataImportController extends Controller
     }
 
     /**
-     * A CSV containing only the header row for the tab.
+     * A CSV containing the header row plus one example row for the tab.
      */
     public function template(string $tab)
     {
         $headers = $this->importer->columns($tab);
+        $example = $this->importer->exampleRow($tab);
 
-        return response(implode(',', $headers)."\n", 200, [
+        $handle = fopen('php://temp', 'r+');
+        fputcsv($handle, $headers);
+        fputcsv($handle, $example);
+        rewind($handle);
+        $csv = stream_get_contents($handle);
+        fclose($handle);
+
+        return response($csv, 200, [
             'Content-Type' => 'text/csv',
             'Content-Disposition' => "attachment; filename=\"{$tab}_template.csv\"",
         ]);

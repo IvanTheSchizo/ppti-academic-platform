@@ -26,7 +26,7 @@
                     <span>{{ $column }}@if ($required)<span class="font-semibold text-danger" aria-hidden="true">*</span>@endif</span>@if (! $loop->last), @endif
                 @endforeach
                 (<span class="font-semibold text-danger" aria-hidden="true">*</span> required).
-                <a href="{{ route('input-data.import.template', $tab) }}" class="text-link hover:underline">Download template</a>
+                <a href="{{ route('input-data.import.template', $tab) }}" class="text-link hover:underline">Download template</a> (includes 1 example row).
             </p>
             @if ($tab === 'student')
                 <p class="text-body text-muted">Missing batches will be created automatically when you confirm the import; existing ones will be reused.</p>
