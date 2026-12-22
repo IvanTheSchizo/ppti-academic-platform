@@ -6,6 +6,7 @@ use App\Http\Controllers\BatchController;
 use App\Http\Controllers\ClassGroupController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\CourseRecordController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InputDataController;
 use App\Http\Controllers\InputDataImportController;
 use App\Http\Controllers\LecturerController;
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return auth()->check()
-        ? redirect()->route('students.index')
+        ? redirect()->route('dashboard')
         : redirect()->route('login');
 })->name('home');
 
@@ -48,6 +49,8 @@ Route::middleware('auth')->group(function () {
     // ====================
     // Pages
     // ====================
+
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     Route::get('/password', [AuthController::class, 'editPassword'])->name('password.edit');
     Route::put('/password', [AuthController::class, 'updatePassword'])->name('password.update');

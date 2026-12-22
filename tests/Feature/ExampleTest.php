@@ -11,7 +11,7 @@ class ExampleTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_home_redirects_guests_to_login_and_authenticated_admins_to_students(): void
+    public function test_home_redirects_guests_to_login_and_authenticated_admins_to_dashboard(): void
     {
         $this->get('/')->assertRedirect(route('login'));
 
@@ -22,6 +22,6 @@ class ExampleTest extends TestCase
 
         $this->actingAs($admin)
             ->get('/')
-            ->assertRedirect(route('students.index'));
+            ->assertRedirect(route('dashboard'));
     }
 }

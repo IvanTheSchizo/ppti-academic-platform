@@ -29,7 +29,7 @@ class AuthController extends Controller
                 $auditLogger->record('LOGIN', 'Admin', $admin->id, null, ['username' => $admin->username]);
             }
 
-            return redirect()->intended(route('students.index'));
+            return redirect()->intended(route('dashboard'));
         }
 
         return back()
@@ -81,7 +81,7 @@ class AuthController extends Controller
         $admin->forceFill(['password' => Hash::make($data['password'])])->save();
         $auditLogger->record('UPDATE_PASSWORD', 'Admin', $admin->id, null, ['username' => $admin->username]);
 
-        return redirect()->route('students.index')->with('success', 'Password updated successfully.');
+        return redirect()->route('dashboard')->with('success', 'Password updated successfully.');
     }
 
     public function updateDisplayName(Request $request, AuditLogger $auditLogger)

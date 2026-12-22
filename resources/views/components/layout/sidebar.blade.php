@@ -1,5 +1,6 @@
 @php
     $links = [
+        ['Dashboard', 'dashboard', 'dashboard'],
         ['Student', 'students.index', 'person'],
         ['Lecturer', 'lecturers.index', 'badge'],
         ['Course Records', 'course-records.index', 'school'],

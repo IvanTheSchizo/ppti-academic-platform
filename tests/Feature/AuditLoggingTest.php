@@ -233,7 +233,7 @@ class AuditLoggingTest extends TestCase
         $this->post(route('login.submit'), [
             'username' => 'admin_auth',
             'password' => 'OldPass1!',
-        ])->assertRedirect(route('students.index'));
+        ])->assertRedirect(route('dashboard'));
 
         $this->assertDatabaseHas('audit_logs', [
             'admin_id' => $admin->id,
@@ -246,7 +246,7 @@ class AuditLoggingTest extends TestCase
             'current_password' => 'OldPass1!',
             'password' => 'NewPass1!',
             'password_confirmation' => 'NewPass1!',
-        ])->assertRedirect(route('students.index'));
+        ])->assertRedirect(route('dashboard'));
 
         $this->assertDatabaseHas('audit_logs', [
             'admin_id' => $admin->id,
