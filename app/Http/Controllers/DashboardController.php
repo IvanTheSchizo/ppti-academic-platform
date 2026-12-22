@@ -115,23 +115,53 @@ class DashboardController extends Controller
             ['label' => 'Without Honors', 'count' => (int) ($honorCounts[''] ?? 0) + (int) ($honorCounts[null] ?? 0), 'color' => 'bg-muted/50'],
         ];
 
-        // 6. Students per batch (latest 12 batches sorted naturally)
+        // 6. Students per batch (all batches sorted naturally, stacked by status)
         $allBatches = Batch::query()
-            ->withCount('students')
+            ->withCount([
+                'students',
+                'students as active_count' => fn ($q) => $q->where('status', 'Active'),
+                'students as graduated_count' => fn ($q) => $q->where('status', 'Graduated'),
+                'students as other_count' => fn ($q) => $q->whereNotIn('status', ['Active', 'Graduated']),
+            ])
             ->get()
             ->sortBy(fn (Batch $batch) => (int) preg_replace('/\D/', '', $batch->batch_name), SORT_NUMERIC)
             ->values();
 
         $totalBatchesCount = $allBatches->count();
-        $batchChartItems = $allBatches->slice(max(0, $totalBatchesCount - 12))->values()->map(fn (Batch $batch) => [
+        $batchChartItems = $allBatches->map(fn (Batch $batch) => [
             'label' => $batch->batch_name,
             'short' => preg_replace('/^PPTI\s*/i', '', $batch->batch_name) ?: $batch->batch_name,
             'count' => $batch->students_count,
+            'active' => $batch->active_count,
+            'graduated' => $batch->graduated_count,
+            'other' => $batch->other_count,
             'href' => route('students.index', ['batch' => [$batch->batch_name]]),
         ])->all();
         $maxBatchCount = max(1, (int) collect($batchChartItems)->max('count'));
 
-        // 7. Average TLE per period (latest 8 periods with performance records)
+        // 7. GPA Distribution Histogram
+        $gpaBins = [
+            ['label' => '< 2.50', 'min' => 0.00, 'max' => 2.49, 'color' => 'bg-danger/80', 'query' => ['gpa_max' => '2.49']],
+            ['label' => '2.50 – 2.99', 'min' => 2.50, 'max' => 2.99, 'color' => 'bg-accent', 'query' => ['gpa_min' => '2.50', 'gpa_max' => '2.99']],
+            ['label' => '3.00 – 3.49', 'min' => 3.00, 'max' => 3.49, 'color' => 'bg-primary/70', 'query' => ['gpa_min' => '3.00', 'gpa_max' => '3.49']],
+            ['label' => '3.50 – 3.74', 'min' => 3.50, 'max' => 3.74, 'color' => 'bg-primary', 'query' => ['gpa_min' => '3.50', 'gpa_max' => '3.74']],
+            ['label' => '3.75 – 4.00', 'min' => 3.75, 'max' => 4.00, 'color' => 'bg-navy', 'query' => ['gpa_min' => '3.75', 'gpa_max' => '4.00']],
+        ];
+
+        $gpaValues = Student::query()->pluck('cumulative_gpa')->map(fn ($v) => (float) $v);
+        $gpaHistogram = array_map(function (array $bin) use ($gpaValues) {
+            $count = $gpaValues->filter(fn (float $gpa) => $gpa >= $bin['min'] && $gpa <= $bin['max'])->count();
+
+            return [
+                'label' => $bin['label'],
+                'count' => $count,
+                'color' => $bin['color'],
+                'href' => route('students.index', $bin['query']),
+            ];
+        }, $gpaBins);
+        $maxGpaBinCount = max(1, (int) collect($gpaHistogram)->max('count'));
+
+        // 8. Average TLE per period (latest 8 periods with performance records)
         $tleByPeriod = DB::table('lecturer_performances')
             ->join('course_records', 'lecturer_performances.course_record_id', '=', 'course_records.id')
             ->join('periods', 'course_records.period_id', '=', 'periods.id')
@@ -146,13 +176,20 @@ class DashboardController extends Controller
             ->get()
             ->slice(-8)
             ->values()
-            ->map(fn ($row) => [
-                'label' => $row->period_name,
-                'value' => round((float) $row->avg_tle, 2),
-            ])
+            ->map(function ($row) {
+                $short = preg_match('/Semester\s+(\d+)\s*-\s*(\d{4})/i', $row->period_name, $m)
+                    ? "S{$m[1]} '".substr($m[2], -2)
+                    : $row->period_name;
+
+                return [
+                    'label' => $row->period_name,
+                    'short' => $short,
+                    'value' => round((float) $row->avg_tle, 2),
+                ];
+            })
             ->all();
 
-        // 8. Recent audit activity
+        // 9. Recent audit activity
         $recentLogs = AuditLog::with('admin')
             ->latest('created_at')
             ->limit(5)
@@ -167,6 +204,8 @@ class DashboardController extends Controller
             'batchChartItems',
             'maxBatchCount',
             'totalBatchesCount',
+            'gpaHistogram',
+            'maxGpaBinCount',
             'tleByPeriod',
             'recentLogs'
         ));

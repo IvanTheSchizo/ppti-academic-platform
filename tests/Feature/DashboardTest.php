@@ -98,6 +98,7 @@ class DashboardTest extends TestCase
             ->assertSee('Student Status')
             ->assertSee('Graduation Honors &amp; GPA', false)
             ->assertSee('Summa Cum Laude')
+            ->assertSee('GPA Distribution')
             ->assertSee('Students per Batch')
             ->assertSee('Average TLE by Period')
             ->assertSee('Semester 1 - 2026')

@@ -4,7 +4,7 @@
 
 @section('content')
     <div class="space-y-6">
-        <x-ui.page-header title="Dashboard" subtitle="Overview of PPTI students, lecturers, course records, and recent activity" divider />
+        <x-ui.page-header title="Dashboard" divider />
 
         {{-- Row 1: KPI Summary Cards --}}
         <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -161,33 +161,29 @@
             </x-ui.card>
         </div>
 
-        {{-- Row 3: Students per Batch + Average TLE per Period --}}
+        {{-- Row 3: GPA Distribution Histogram + Average TLE Line Chart --}}
         <div class="grid gap-6 lg:grid-cols-2">
-            <x-ui.card title="Students per Batch" icon="work">
+            <x-ui.card title="GPA Distribution" icon="assignment">
                 <x-slot:actions>
-                    @if ($totalBatchesCount > 12)
-                        <span class="text-caption text-muted">Latest 12 of {{ $totalBatchesCount }} batches</span>
-                    @else
-                        <span class="text-caption text-muted">{{ $totalBatchesCount }} {{ $totalBatchesCount === 1 ? 'batch' : 'batches' }}</span>
-                    @endif
+                    <span class="text-caption text-muted">Click a bar to view students</span>
                 </x-slot:actions>
 
-                @if ($batchChartItems === [])
-                    <x-ui.empty-state title="No batches yet" description="Batch enrollment counts will appear here." icon="work" />
+                @if ($studentStats['total'] === 0)
+                    <x-ui.empty-state title="No GPA data yet" description="GPA distribution will appear once students are added." icon="assignment" />
                 @else
-                    <div class="flex h-56 items-end gap-2 pt-4">
-                        @foreach ($batchChartItems as $item)
+                    <div class="flex h-56 items-end gap-3 pt-4">
+                        @foreach ($gpaHistogram as $bin)
                             @php
-                                $heightPct = $maxBatchCount > 0 ? max(6, round(($item['count'] / $maxBatchCount) * 100)) : 6;
+                                $heightPct = $bin['count'] > 0 ? max(8, round(($bin['count'] / $maxGpaBinCount) * 100)) : 2;
                             @endphp
-                            <a href="{{ $item['href'] }}"
-                               title="{{ $item['label'] }}: {{ $item['count'] }} students"
+                            <a href="{{ $bin['href'] }}"
+                               title="GPA {{ $bin['label'] }}: {{ $bin['count'] }} students"
                                class="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
-                                <span class="text-caption font-semibold text-muted group-hover:text-primary">{{ $item['count'] }}</span>
+                                <span class="text-caption font-semibold text-muted group-hover:text-text">{{ $bin['count'] }}</span>
                                 <div class="flex w-full flex-1 items-end">
-                                    <div class="w-full rounded-t bg-primary transition-colors group-hover:bg-navy" style="height: {{ $heightPct }}%"></div>
+                                    <div class="w-full rounded-t {{ $bin['color'] }} transition-opacity group-hover:opacity-85" style="height: {{ $heightPct }}%"></div>
                                 </div>
-                                <span class="truncate text-caption text-muted group-hover:text-text">{{ $item['short'] }}</span>
+                                <span class="text-center text-caption text-muted group-hover:text-text">{{ $bin['label'] }}</span>
                             </a>
                         @endforeach
                     </div>
@@ -202,10 +198,112 @@
                 @if ($tleByPeriod === [])
                     <x-ui.empty-state title="No TLE records yet" description="Average TLE per period will appear once lecturer performance scores are recorded." icon="date_range" />
                 @else
-                    <x-ui.bar-chart :items="$tleByPeriod" :max="4" />
+                    @php
+                        $chartW = 540;
+                        $chartH = 210;
+                        $padL = 36;
+                        $padR = 24;
+                        $padT = 22;
+                        $padB = 34;
+                        $plotW = $chartW - $padL - $padR;
+                        $plotH = $chartH - $padT - $padB;
+                        $countTle = count($tleByPeriod);
+                        $points = [];
+                        foreach ($tleByPeriod as $idx => $item) {
+                            $x = $countTle === 1
+                                ? $padL + ($plotW / 2)
+                                : $padL + ($idx / ($countTle - 1)) * $plotW;
+                            $y = $padT + $plotH - (min(4, max(0, $item['value'])) / 4) * $plotH;
+                            $points[] = ['x' => round($x, 1), 'y' => round($y, 1), 'label' => $item['label'], 'short' => $item['short'], 'value' => $item['value']];
+                        }
+                        $polyline = implode(' ', array_map(fn ($p) => "{$p['x']},{$p['y']}", $points));
+                        $baselineY = $padT + $plotH;
+                        $areaPoints = $countTle > 1
+                            ? "{$points[0]['x']},{$baselineY} {$polyline} {$points[$countTle - 1]['x']},{$baselineY}"
+                            : '';
+                    @endphp
+                    <div class="w-full overflow-x-auto">
+                        <svg viewBox="0 0 {{ $chartW }} {{ $chartH }}" class="h-56 w-full min-w-[360px]" role="img" aria-label="Average TLE by period line chart">
+                            <defs>
+                                <linearGradient id="tle-area-grad" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stop-color="#0097da" stop-opacity="0.22" />
+                                    <stop offset="100%" stop-color="#0097da" stop-opacity="0.02" />
+                                </linearGradient>
+                            </defs>
+
+                            {{-- Horizontal gridlines (0..4) --}}
+                            @foreach ([0, 1, 2, 3, 4] as $tick)
+                                @php $gy = round($padT + $plotH - ($tick / 4) * $plotH, 1); @endphp
+                                <line x1="{{ $padL }}" y1="{{ $gy }}" x2="{{ $chartW - $padR }}" y2="{{ $gy }}" stroke="#e2e8f0" stroke-width="1" />
+                                <text x="{{ $padL - 8 }}" y="{{ $gy + 4 }}" text-anchor="end" fill="#64748b" font-size="10">{{ number_format($tick, 1) }}</text>
+                            @endforeach
+
+                            {{-- Area fill & trend line --}}
+                            @if ($areaPoints !== '')
+                                <polygon points="{{ $areaPoints }}" fill="url(#tle-area-grad)" />
+                                <polyline points="{{ $polyline }}" fill="none" stroke="#0097da" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+                            @endif
+
+                            {{-- Data points + labels --}}
+                            @foreach ($points as $p)
+                                <circle cx="{{ $p['x'] }}" cy="{{ $p['y'] }}" r="4.5" fill="#014769" stroke="#ffffff" stroke-width="2">
+                                    <title>{{ $p['label'] }}: {{ number_format($p['value'], 2) }}</title>
+                                </circle>
+                                <text x="{{ $p['x'] }}" y="{{ $p['y'] - 9 }}" text-anchor="middle" fill="#0f172a" font-size="10" font-weight="600">{{ number_format($p['value'], 2) }}</text>
+                                <text x="{{ $p['x'] }}" y="{{ $baselineY + 18 }}" text-anchor="middle" fill="#64748b" font-size="10">{{ $p['short'] }}</text>
+                            @endforeach
+                        </svg>
+                    </div>
                 @endif
             </x-ui.card>
         </div>
+
+        {{-- Row 4: Students per Batch (Full Width, Stacked by Status) --}}
+        <x-ui.card title="Students per Batch" icon="work">
+            <x-slot:actions>
+                <div class="flex flex-wrap items-center gap-3 text-caption text-muted">
+                    <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-full" style="background-color: #16a34a"></span> Active</span>
+                    <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-full" style="background-color: #0097da"></span> Graduated</span>
+                    <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-full" style="background-color: #f7941d"></span> Leave / Dropout</span>
+                </div>
+            </x-slot:actions>
+
+            @if ($batchChartItems === [])
+                <x-ui.empty-state title="No batches yet" description="Batch enrollment counts will appear here." icon="work" />
+            @else
+                <div class="overflow-x-auto">
+                    <div class="flex h-52 min-w-[520px] items-end gap-1.5 pt-4">
+                        @foreach ($batchChartItems as $item)
+                            @php
+                                $totalHeightPct = $item['count'] > 0 ? max(8, round(($item['count'] / $maxBatchCount) * 100)) : 0;
+                                $activePct = $item['count'] > 0 ? round(($item['active'] / $item['count']) * 100, 1) : 0;
+                                $gradPct = $item['count'] > 0 ? round(($item['graduated'] / $item['count']) * 100, 1) : 0;
+                                $otherPct = $item['count'] > 0 ? max(0, round(100 - $activePct - $gradPct, 1)) : 0;
+                            @endphp
+                            <a href="{{ $item['href'] }}"
+                               title="{{ $item['label'] }}: {{ $item['count'] }} total ({{ $item['active'] }} Active, {{ $item['graduated'] }} Graduated, {{ $item['other'] }} Other)"
+                               class="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
+                                <span class="text-caption font-semibold text-muted group-hover:text-text">{{ $item['count'] }}</span>
+                                <div class="flex w-full flex-1 items-end">
+                                    <div class="flex w-full flex-col-reverse overflow-hidden rounded-t transition-opacity group-hover:opacity-85" style="height: {{ $totalHeightPct }}%">
+                                        @if ($item['active'] > 0)
+                                            <div style="height: {{ $activePct }}%; background-color: #16a34a"></div>
+                                        @endif
+                                        @if ($item['graduated'] > 0)
+                                            <div style="height: {{ $gradPct }}%; background-color: #0097da"></div>
+                                        @endif
+                                        @if ($item['other'] > 0)
+                                            <div style="height: {{ $otherPct }}%; background-color: #f7941d"></div>
+                                        @endif
+                                    </div>
+                                </div>
+                                <span class="truncate text-caption text-muted group-hover:text-text">{{ $item['short'] }}</span>
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+        </x-ui.card>
 
         {{-- Row 4: Recent Audit Activity --}}
         <x-ui.card title="Recent Activity" icon="history">
